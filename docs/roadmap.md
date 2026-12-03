@@ -1,0 +1,35 @@
+# Plan de implementación
+
+El orden sigue dependencias técnicas. Las etapas conservan la visión completa y tienen criterios de salida para que el costo operativo no crezca por anticipado.
+
+**Criterio acordado para el MVP:** incluye [captura automática de decisiones](../CONTEXT.md#lenguaje) de conversaciones autorizadas en OpenCode, Claude Code, Codex y Kiro, mediante adaptadores y un contrato común. Las decisiones explícitas respaldadas por evidencia entran automáticamente al conocimiento vigente cuando no contradicen otra decisión vigente; las tentativas o conflictivas quedan visibles para revisión. La etapa 2 prueba el núcleo con registro explícito, pero la primera versión utilizable también requiere el flujo automático de la etapa 4.
+
+**Verificación por harness:** publicar los estados por capacidad: implementada, probada con fixtures, o verificada en una sesión del cliente. OpenCode, Claude Code y Codex pasaron una sesión del cliente real con proveedor simulado, sin cuentas ni suscripciones. Kiro sigue en fixtures. Antes de anunciarlo como verificado, comprobar captura, muestra del aviso y revisión en Kiro IDE o CLI V3; distinguir la plataforma probada.
+
+**Cobertura de captura:** un harness que solo expone mensajes de la persona puede cumplir el MVP capturando decisiones explícitas que no dependan del resto de la conversación. La matriz debe indicar si captura solo esos mensajes o también respuestas y aprobaciones en contexto. No depender de datos privados del cliente para completar una conversación que la integración no expone.
+
+**Revisión dentro del harness:** al detectar una decisión pendiente, Noesis muestra un aviso proactivo en el harness de origen y permite revisarla allí. Si el harness está cerrado, guarda el aviso para su próximo uso sin iniciar un turno solo para informar. Verificar la entrega por separado de la captura.
+
+**Momento de captura:** al terminar el turno, el adaptador registra trabajo pendiente y el procesamiento sigue en segundo plano. La respuesta del harness no espera la extracción. Si se cierra el proceso antes de terminar, el lote pendiente se retoma la próxima vez.
+
+**Primera entrega vertical:** adelanta partes de las etapas 2–4 para probar el flujo en OpenCode V2: mensaje explícito, evidencia recuperable en otro cliente MCP, propuesta pendiente, revisión en el harness e interrupción de la proyección. Los fixtures de los cuatro harnesses comprueban el contrato de entrada; su instalación y entrega de avisos se validan por separado.
+
+| Etapa | Entrega | Dependencias y criterio de salida |
+| --- | --- | --- |
+| 0 · Diseño y decisiones | Repositorio, requisitos, decisiones propuestas, contratos, evaluación e identidad de publicación. | Revisar aislamiento y temporalidad. Confirmar licencia e identidad de distribución antes de anunciar; la elección del nombre público no bloquea el trabajo local. |
+| 1 · Fundamento portátil | TypeScript, Node 24 LTS, SQLite y LadybugDB embebidos, `doctor`, datos locales fuera del checkout y pruebas de arranque. | 0. Probar Node 24, FTS5, WAL y el binario de LadybugDB en WSL/Linux, Windows y macOS antes de comprometer soporte; preparar CI de typecheck, tests y paquete instalado. |
+| 2 · Núcleo y prueba vertical | Registro explícito con cita, FTS, detalle, evolución temporal y proyección mínima en LadybugDB; adaptador de un documento local inscrito, con muestras en varios dominios. | 1. Cambiar una decisión, recuperar su historia, repetir importación, reconstruir el grafo y conservar la cita si se pierde el original, sin IA ni red. Este caso prueba el contrato común para las demás fuentes. |
+| 3 · MCP, skills y uso real | `search`, `get` y `commit`; handshake con los cuatro clientes y skill para registrar resultados de sesiones existentes. | 2. Verificar que los clientes consultan el mismo espacio y probar paginación, presupuestos e idempotencia con datos sintéticos. MCP explícito es útil antes de la captura pasiva. |
+| 4 · Captura y automatización | Cola, cursores, captura por lotes y `process`; contrato común de eventos para adaptadores de OpenCode, Claude Code, Codex, Kiro y futuros harnesses. `install`, `uninstall` y `status` con resultados por harness. | 2–3. Verificar reintentos, resolución de archivos, no recursión, recuperación ante fallos y scheduler del SO optativo. Distinguir en la matriz la captura automática verificada de la compatibilidad MCP. |
+| 5 · Fuentes y grafo aplicado | Adaptadores para Git, notas, reuniones y correo a partir de fuentes y exportaciones autorizadas; revisiones, aristas y navegación. | 2 y 4. Validar vocabulario de predicados y deduplicación en dominios distintos; agregar `expand` y luego `resolve` solo si superan su comparación de recuperación. Sin ingestión masiva por defecto. |
+| 6 · Inteligencia opcional | Comparación System 1, razonamiento por lotes con runners del harness, presupuestos y, de justificarse, embeddings locales. | 3–5. Se puede preparar el corpus desde la etapa 1. Solo activar capacidades que pasen privacidad, aislamiento y la puerta de calidad/coste. Las pruebas fallidas dejan al proveedor desactivado. |
+| 7 · Distribución sostenible | Paquetes, documentación por plataforma, exportación/restauración probadas, migraciones y releases reproducibles. | Empezar CI desde 1 y sacar versiones etiquetadas cuando la capacidad anunciada esté demostrada; 5 y 6 no bloquean una primera versión explícitamente limitada a las capacidades verificadas. |
+
+## Antes de publicar
+
+- Mantener issues y PRs como rastro público de decisiones, vincular cambios incompatibles a una ADR y publicar etiquetas SemVer, notas de release y matriz de soporte basada en pruebas. Definir mantenedores y activar reportes privados de seguridad.
+- Activar un [ruleset de ramas](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/managing-rulesets-for-a-repository) para `main` al preparar GitHub: exigir PR y el check de CI, bloquear borrado y force push, y no conceder una excepción rutinaria para push directo. Mientras haya un solo mantenedor, exigir cero aprobaciones para que pueda fusionar sus propios PRs si CI está en verde. Cuando haya otro mantenedor activo, elevar el requisito a una aprobación independiente.
+- Auditar dependencias y avisos de terceros, activar CI sobre PRs, escaneo de secretos e inspeccionar el contenido exacto del paquete antes de la primera release. Usar publicación de mínimo privilegio y provenance si la plataforma lo admite.
+- Confirmar nombre/namespace y revisar historial y archivos que quedarían públicos. El repositorio, paquetes y fixtures solo incluyen código, documentación y corpus redistribuible. El CI público no usa planes de IA ni datos particulares.
+
+**Estado de implementación:** diagnóstico local, CI versionado, configuración para los cuatro harnesses y flujo vertical comprobado en tres clientes con proveedores simulados. Quedan por verificar Kiro en una sesión real, el CI remoto en Windows/macOS y el alcance de las reglas de detección con un corpus representativo.

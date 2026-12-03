@@ -1,0 +1,241 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+
+const cli = resolve("dist/cli.js");
+
+async function run(args, dataDir, input) {
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn(process.execPath, [cli, ...args], {
+      env: { ...process.env, NOESIS_DATA_DIR: dataDir },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk) => { stdout += chunk; });
+    child.stderr.setEncoding("utf8").on("data", (chunk) => { stderr += chunk; });
+    child.once("error", reject);
+    child.once("close", (code) => {
+      if (code !== 0) reject(new Error(`noesis ${args.join(" ")} exited ${code}: ${stderr}\n${stdout}`));
+      else resolvePromise(stdout.trim());
+    });
+    if (input !== undefined) child.stdin.end(input);
+    else child.stdin.end();
+  });
+}
+
+async function jsonCommand(args, dataDir, input) {
+  const output = await run(args, dataDir, input);
+  try {
+    return JSON.parse(output);
+  } catch {
+    throw new Error(`Expected JSON from noesis ${args.join(" ")}; received: ${output}`);
+  }
+}
+
+async function hook(dataDir, harness, event) {
+  assert.equal(await run(["hook", harness], dataDir, JSON.stringify(event)), "");
+}
+
+function turn(event, session, id, prompt) {
+  return {
+    hook_event_name: event,
+    session_id: session,
+    turn_id: id,
+    message_id: id,
+    ...(prompt === undefined ? {} : { prompt }),
+  };
+}
+
+test("capture, review and recover a deferred decision idempotently", async (t) => {
+  const dataDir = await mkdtemp(join(tmpdir(), "noesis-vertical-"));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+
+  await hook(dataDir, "opencode", turn("UserPromptSubmit", "demo-session", "friday", "Demo será el viernes"));
+  await hook(dataDir, "opencode", turn("Stop", "demo-session", "friday"));
+  await jsonCommand(["process"], dataDir);
+
+  await hook(dataDir, "opencode", turn("UserPromptSubmit", "demo-session", "tentative", "Quizá la pasemos al lunes"));
+  await hook(dataDir, "opencode", turn("Stop", "demo-session", "tentative"));
+  await jsonCommand(["process"], dataDir);
+
+  const queued = await jsonCommand(["notices", "opencode"], dataDir);
+  assert.ok(Array.isArray(queued));
+  assert.equal(queued.length, 1, "the tentative change should create a notice");
+  const proposalId = queued[0].version ?? queued[0].id;
+  assert.ok(proposalId !== undefined, "notice should identify the pending decision");
+
+  const delivered = await jsonCommand(["notices", "opencode"], dataDir);
+  assert.equal(delivered.length, 1, "the notice remains available until acknowledged");
+  assert.equal(await run(["ack", "opencode", String(proposalId)], dataDir), "");
+  assert.deepEqual(await jsonCommand(["notices", "opencode"], dataDir), []);
+
+  await jsonCommand(["review", String(proposalId), "accept"], dataDir);
+  const beforeProjection = await jsonCommand(["graph"], dataDir);
+  assert.equal(beforeProjection.status, "stale", "review changes canonical state before graph projection");
+
+  await jsonCommand(["process"], dataDir);
+  const readyGraph = await jsonCommand(["graph"], dataDir);
+  assert.equal(readyGraph.status, "ready");
+  assert.deepEqual(readyGraph.edges, [{ version: proposalId, replaces: 1 }]);
+
+  const persistedGraph = await stat(join(dataDir, "graph.lbug"));
+  assert.ok(persistedGraph.isFile());
+  await stat(join(dataDir, "context.sqlite"));
+
+  await jsonCommand(["process"], dataDir);
+  assert.deepEqual(await jsonCommand(["graph"], dataDir), readyGraph, "recovery/replay must be idempotent");
+
+  // Simulate a crash after the graph commit but before confirming its revision.
+  const db = new DatabaseSync(join(dataDir, "context.sqlite"));
+  try {
+    db.exec("UPDATE projection SET applied=-1");
+  } finally {
+    db.close();
+  }
+  await jsonCommand(["process"], dataDir);
+  assert.deepEqual(await jsonCommand(["graph"], dataDir), readyGraph, "reapplying an already committed edge must not duplicate it");
+});
+
+test("an actual graph write failure leaves the SQLite decision available for recovery", async (t) => {
+  const dataDir = await mkdtemp(join(tmpdir(), "noesis-graph-failure-"));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  const graphFile = join(dataDir, "graph.lbug");
+  await writeFile(graphFile, "synthetic invalid LadybugDB file");
+  await hook(dataDir, "opencode", turn("UserPromptSubmit", "session", "message", "Acordamos hacer la demo el viernes"));
+  await hook(dataDir, "opencode", turn("Stop", "session", "message"));
+  await assert.rejects(run(["process"], dataDir), /exited 1/);
+  assert.deepEqual(await jsonCommand(["graph"], dataDir), { status: "stale" });
+
+  const db = new DatabaseSync(join(dataDir, "context.sqlite"), { readOnly: true });
+  try {
+    assert.equal(db.prepare("SELECT value FROM decision WHERE state='current'").get().value, "viernes");
+  } finally {
+    db.close();
+  }
+  await rm(graphFile);
+  await jsonCommand(["process"], dataDir);
+  assert.equal((await jsonCommand(["graph"], dataDir)).status, "ready");
+});
+
+test("hooks accept all harnesses, deduplicate stable IDs, and reject context-free assent", async (t) => {
+  const dataDir = await mkdtemp(join(tmpdir(), "noesis-hooks-"));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+
+  for (const [index, harness] of ["opencode", "claude", "codex", "kiro"].entries()) {
+    const session = `session-${harness}`;
+    const id = `decision-${harness}`;
+    const ids = harness === "opencode" ? { message_id: id } : harness === "codex" ? { turn_id: id } : {};
+    const submit = { hook_event_name: "UserPromptSubmit", session_id: session, prompt: `Acordamos que la revisión ${index} será el viernes`, ...ids };
+    const stop = { hook_event_name: "Stop", session_id: session, ...ids };
+    await hook(dataDir, harness, submit);
+    await hook(dataDir, harness, submit);
+    await hook(dataDir, harness, stop);
+    await hook(dataDir, harness, stop);
+  }
+  await hook(dataDir, "kiro", turn("UserPromptSubmit", "assent-session", "assent", "sí, dale"));
+  await hook(dataDir, "kiro", turn("UserPromptSubmit", "assent-session", "example", "Por ejemplo la demo será el lunes"));
+  await hook(dataDir, "kiro", turn("Stop", "assent-session", "assent"));
+  await hook(dataDir, "claude", {
+    hook_event_name: "SessionEnd",
+    session_id: "session-claude",
+  });
+
+  await jsonCommand(["process"], dataDir);
+  const db = new DatabaseSync(join(dataDir, "context.sqlite"), { readOnly: true });
+  try {
+    assert.equal(db.prepare("SELECT count(*) AS count FROM decision").get().count, 4);
+    assert.equal(db.prepare("SELECT count(*) AS count FROM evidence").get().count, 4);
+    assert.equal(db.prepare("SELECT count(*) AS count FROM decision WHERE title LIKE '%dale%'").get().count, 0);
+    assert.equal(db.prepare("SELECT count(*) AS count FROM turn WHERE prompt IS NOT NULL").get().count, 0);
+  } finally {
+    db.close();
+  }
+});
+
+test("legacy and modern MCP clients share the CLI workspace database", async (t) => {
+  const dataDir = await mkdtemp(join(tmpdir(), "noesis-mcp-"));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  await hook(dataDir, "codex", turn("UserPromptSubmit", "mcp-session", "mcp-decision", "Acordamos que la demo será el viernes"));
+  await hook(dataDir, "codex", turn("Stop", "mcp-session", "mcp-decision"));
+  await jsonCommand(["process"], dataDir);
+
+  async function connect(name, versionNegotiation) {
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "mcp"],
+      env: { ...process.env, NOESIS_DATA_DIR: dataDir },
+    });
+    const client = new Client({ name, version: "1.0.0" }, { versionNegotiation });
+    await client.connect(transport);
+    return { client, transport };
+  }
+
+  const legacy = await connect("synthetic-legacy-client", { mode: "legacy" });
+  const modern = await connect("synthetic-modern-client", { mode: { pin: "2026-07-28" } });
+  t.after(async () => {
+    await Promise.allSettled([
+      legacy.client.close(), modern.client.close(),
+      legacy.transport.close(), modern.transport.close(),
+    ]);
+  });
+  assert.equal(legacy.client.getProtocolEra(), "legacy");
+  assert.equal(modern.client.getProtocolEra(), "modern");
+
+  const oldSearch = await legacy.client.callTool({
+    name: "context_search",
+    arguments: { query: "demo viernes", include_history: false },
+  });
+  const newSearch = await modern.client.callTool({
+    name: "context_search",
+    arguments: { query: "demo viernes", include_history: false },
+  });
+  const oldResults = oldSearch.structuredContent?.results;
+  const newResults = newSearch.structuredContent?.results;
+  assert.ok(Array.isArray(oldResults));
+  assert.ok(Array.isArray(newResults));
+  assert.ok(oldResults.length > 0);
+  assert.equal(oldResults[0].value, "viernes");
+  assert.deepEqual(newResults, oldResults, "separate MCP clients must query the same data store");
+
+  const version = oldResults[0].version;
+  const oldDecision = await legacy.client.callTool({
+    name: "context_get",
+    arguments: { version },
+  });
+  const newDecision = await modern.client.callTool({
+    name: "context_get",
+    arguments: { version },
+  });
+  assert.ok(oldDecision.structuredContent?.decision);
+  assert.equal(oldDecision.structuredContent.decision.evidence[0].harness, "codex");
+  assert.equal(oldDecision.structuredContent.decision.evidence[0].quote, "Acordamos que la demo será el viernes");
+  assert.deepEqual(newDecision.structuredContent, oldDecision.structuredContent);
+});
+
+test("English and Spanish choices share one topic without conflating schedule decisions", async (t) => {
+  const dataDir = await mkdtemp(join(tmpdir(), "noesis-choices-"));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  await hook(dataDir, "codex", turn("UserPromptSubmit", "choices", "english", "We agreed to use SQLite for Noesis"));
+  await hook(dataDir, "codex", turn("Stop", "choices", "english"));
+  await hook(dataDir, "claude", turn("UserPromptSubmit", "changes", "spanish", "Quizá usemos LadybugDB para Noesis"));
+  await hook(dataDir, "claude", turn("Stop", "changes", "spanish"));
+  await hook(dataDir, "kiro", turn("UserPromptSubmit", "schedule", "date", "Noesis is scheduled for Friday"));
+  await hook(dataDir, "kiro", turn("Stop", "schedule", "date"));
+  await jsonCommand(["process"], dataDir);
+  const db = new DatabaseSync(join(dataDir, "context.sqlite"), { readOnly: true });
+  try {
+    assert.deepEqual(
+      db.prepare("SELECT value, state FROM decision ORDER BY version").all().map((row) => [row.value, row.state]),
+      [["SQLite", "current"], ["LadybugDB", "pending"], ["viernes", "current"]],
+    );
+  } finally {
+    db.close();
+  }
+});

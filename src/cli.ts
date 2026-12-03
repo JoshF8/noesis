@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+import { runDoctor } from "./doctor.js";
+import { harnessSchema, hookSchema } from "./decisions.js";
+import { readGraph, updateGraph } from "./graph.js";
+import { hookConfiguration, kiroNotice, runHarnessHook } from "./harness-hooks.js";
+import { acknowledgeNotice, enqueuePrompt, notices, openStore, processTurns, releaseTurns, reviewDecision, storageStatus } from "./storage.js";
+
+const [command, arg, detail, ...extra] = process.argv.slice(2);
+const usage = "Usage: noesis doctor | mcp | integration <claude|codex|kiro> | status | process | review <id> <accept|dismiss> | graph";
+
+function versionId(value: string): number {
+  const version = Number(value);
+  if (!/^[1-9]\d*$/u.test(value) || !Number.isSafeInteger(version)) throw new Error("Invalid decision ID");
+  return version;
+}
+
+async function hookInput(kiro = false) {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of process.stdin) {
+    const bytes = Buffer.from(chunk);
+    size += bytes.length;
+    if (size > 64 * 1024) throw new Error("Hook payload exceeds 64 KiB");
+    chunks.push(bytes);
+  }
+  const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  if (!data || typeof data !== "object") throw new Error("Invalid hook payload");
+  if (kiro) {
+    const aliases = new Map([
+      ["agentSpawn", "SessionStart"], ["promptSubmit", "UserPromptSubmit"], ["agentStop", "Stop"],
+    ]);
+    data.hook_event_name = aliases.get(data.hook_event_name) ?? data.hook_event_name;
+  }
+  const parsed = hookSchema.safeParse(data);
+  if (!parsed.success) throw new Error("Unsupported or incomplete hook payload");
+  return parsed.data;
+}
+
+async function main() {
+  if (extra.length || (command !== undefined && !["--help", "doctor", "mcp", "hook", "harness-hook", "integration", "kiro-notice", "status", "process", "review", "notices", "ack", "graph"].includes(command))) {
+    console.error(usage);
+    return 2;
+  }
+  if (command === undefined || command === "--help") {
+    console.log(usage);
+    return 0;
+  }
+  if (command === "doctor" && !arg) return runDoctor();
+  if (command === "mcp" && !arg) {
+    (await import("./mcp.js")).startMcp();
+    return 0;
+  }
+  if ((command === "harness-hook" || command === "integration") && arg && !detail) {
+    const harness = harnessSchema.exclude(["opencode"]).parse(arg);
+    if (command === "integration") console.log(JSON.stringify(hookConfiguration(harness), null, 2));
+    else if (process.env.NOESIS_INTERNAL !== "1") {
+      try {
+        runHarnessHook(harness, await hookInput(harness === "kiro"));
+      } catch {
+        console.error("Noesis: hook could not be processed; check the payload and local store.");
+      }
+    }
+    return 0;
+  }
+  if (command === "kiro-notice" && !arg) {
+    console.log(JSON.stringify(kiroNotice()));
+    return 0;
+  }
+  const db = openStore();
+  try {
+    if (command === "hook" && arg && !detail) {
+      const harness = harnessSchema.parse(arg);
+      const event = await hookInput();
+      if (process.env.NOESIS_INTERNAL !== "1") {
+        if (event.hook_event_name === "UserPromptSubmit") enqueuePrompt(db, harness, event);
+        else if (event.hook_event_name !== "SessionStart") releaseTurns(db, harness, event);
+      }
+    } else if (command === "process" && !arg) {
+      let processed = 0;
+      let batch: number;
+      do {
+        batch = processTurns(db);
+        processed += batch;
+      } while (batch === 25 && processed < 100);
+      await updateGraph(db);
+      console.log(JSON.stringify({ processed }));
+    } else if (command === "review" && arg && (detail === "accept" || detail === "dismiss")) {
+      console.log(JSON.stringify(reviewDecision(db, versionId(arg), detail === "accept")));
+    } else if (command === "notices" && arg && !detail) {
+      console.log(JSON.stringify(notices(db, harnessSchema.parse(arg))));
+    } else if (command === "ack" && arg && detail) {
+      acknowledgeNotice(db, harnessSchema.parse(arg), versionId(detail));
+    } else if (command === "graph" && !arg) {
+      console.log(JSON.stringify(await readGraph(db)));
+    } else if (command === "status" && !arg) {
+      console.log(JSON.stringify(storageStatus(db)));
+    } else {
+      console.error(usage);
+      return 2;
+    }
+    return 0;
+  } finally {
+    db.close();
+  }
+}
+
+try {
+  process.exitCode = await main();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+}

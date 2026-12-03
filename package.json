@@ -1,0 +1,41 @@
+{
+  "name": "noesis",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Universal Context Engine",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.23.0 <25"
+  },
+  "bin": {
+    "noesis": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "integrations"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "doctor": "node dist/cli.js doctor",
+    "test": "npm run build && npm run doctor && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@ladybugdb/core": "0.23.1",
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.6.7"
+  },
+  "allowScripts": {
+    "@ladybugdb/core@0.23.1": true
+  },
+  "overrides": {
+    "cmake-js@8.0.0": {
+      "tar": "8.1.1"
+    }
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/node": "24.19.4",
+    "typescript": "5.9.3"
+  }
+}
