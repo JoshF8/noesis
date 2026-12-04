@@ -5,7 +5,7 @@
 - Los cambios pequeños pueden ir directamente a un PR. Para cambiar contratos, el modelo de conocimiento o los límites de privacidad, abre primero un issue con el problema, casos de uso y alternativas.
 - Un PR debe explicar qué cambia, cómo se verificó y si afecta datos existentes, privacidad o compatibilidad. Incluye un caso reproducible si corrige una regresión.
 - Para una integración, indica producto, versión, SO y capacidades probadas. Distingue MCP, captura pasiva y ejecución generativa. Para una dependencia, indica licencia, mantenimiento y por qué merece el coste.
-- Ejecuta `npm ci` y `npm test` con la versión de Node en `.nvmrc`. Al actualizar LadybugDB, revisa su instalador y actualiza la aprobación de `allowScripts` para la versión nueva; el proyecto rechaza scripts no revisados. Retira la sustitución de `tar` cuando `cmake-js` dependa de una versión corregida y vuelva a pasar la auditoría.
+- Ejecuta `npm ci` y `npm test` con la versión de Node en `.nvmrc`. Al actualizar Grafeo, comprueba que se instala el binario de cada plataforma y que `doctor` verifica la reapertura y el recorrido del grafo persistente.
 - Los responsables mantienen las decisiones técnicas públicas en `docs/architecture.md` o en ADR enlazados desde allí. Antes de publicar se identificarán los mantenedores y se habilitará una ruta privada para reportes de seguridad.
 
 ## Protección de `main` en GitHub

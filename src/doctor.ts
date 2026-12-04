@@ -31,55 +31,23 @@ async function checkSqlite(path: string): Promise<string> {
   }
 }
 
-async function checkLadybug(path: string): Promise<string> {
-  const { Database, Connection } = await import("@ladybugdb/core");
-  const database = new Database(path, 64 * 1024 * 1024);
-
+async function checkGrafeo(path: string): Promise<string> {
+  const { GrafeoDB } = await import("@grafeo-db/js");
+  const database = GrafeoDB.create(path);
   try {
-    const connection = new Connection(database, 1);
-
-    try {
-      const result = await connection.query(`
-        CREATE NODE TABLE Context(id STRING, PRIMARY KEY (id));
-        CREATE REL TABLE Supports(FROM Context TO Context);
-        CREATE (:Context {id: 'source'});
-        CREATE (:Context {id: 'decision'});
-        MATCH (source:Context {id: 'source'}), (decision:Context {id: 'decision'})
-        CREATE (source)-[:Supports]->(decision);
-      `);
-      for (const queryResult of Array.isArray(result) ? result : [result]) {
-        queryResult.close();
-      }
-    } finally {
-      await connection.close();
-    }
+    await database.execute("INSERT (:Context {id: 'source'})-[:Supports]->(:Context {id: 'decision'})");
   } finally {
-    await database.close();
+    database.close();
   }
-
-  const reopened = new Database(path, 64 * 1024 * 1024, undefined, true);
+  const reopened = GrafeoDB.openReadOnly(path);
   try {
-    const reader = new Connection(reopened, 1);
-    try {
-      const result = await reader.query(
-        "MATCH (:Context {id: 'source'})-[:Supports]->(decision:Context) RETURN decision.id AS id",
-      );
-      const results = Array.isArray(result) ? result : [result];
-      try {
-        assert.equal(results.length, 1);
-        const rows = await results[0].getAll();
-        assert.deepEqual(rows.map((row) => row.id), ["decision"]);
-      } finally {
-        for (const queryResult of results) {
-          queryResult.close();
-        }
-      }
-    } finally {
-      await reader.close();
-    }
-    return `${Database.getVersion()} · persistent graph traversal`;
+    const result = await reopened.execute(
+      "MATCH (:Context {id: 'source'})-[:Supports]->(decision:Context) RETURN decision.id AS id",
+    );
+    assert.deepEqual(result.rows(), [["decision"]]);
+    return "persistent graph traversal";
   } finally {
-    await reopened.close();
+    reopened.close();
   }
 }
 
@@ -93,7 +61,7 @@ export async function runDoctor(): Promise<number> {
     directory = await mkdtemp(join(tmpdir(), "noesis-doctor-"));
     const checks = [
       { name: "SQLite", run: checkSqlite, path: join(directory, "doctor.sqlite") },
-      { name: "LadybugDB", run: checkLadybug, path: join(directory, "doctor.lbug") },
+      { name: "Grafeo", run: checkGrafeo, path: join(directory, "doctor.grafeo") },
     ];
 
     for (const check of checks) {

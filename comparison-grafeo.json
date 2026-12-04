@@ -1,0 +1,41 @@
+{
+  "node": "v24.23.0",
+  "platform": "linux",
+  "peakProcessRssKiB": 100804,
+  "results": [
+    {
+      "topics": 50,
+      "initialVersions": 250,
+      "initialMs": 86.74155400000001,
+      "update": {
+        "samples": 7,
+        "p50Ms": 71.60838999999999,
+        "p95Ms": 76.12075600000003
+      },
+      "read": {
+        "samples": 7,
+        "p50Ms": 1.6143499999999449,
+        "p95Ms": 1.8569679999999948
+      },
+      "rebuildMs": 78.262923,
+      "graphBytes": 90112
+    },
+    {
+      "topics": 500,
+      "initialVersions": 2500,
+      "initialMs": 592.4361379999999,
+      "update": {
+        "samples": 7,
+        "p50Ms": 552.5926569999997,
+        "p95Ms": 559.2932180000003
+      },
+      "read": {
+        "samples": 7,
+        "p50Ms": 3.2379989999999452,
+        "p95Ms": 3.4666149999998197
+      },
+      "rebuildMs": 581.9904280000001,
+      "graphBytes": 131072
+    }
+  ]
+}
