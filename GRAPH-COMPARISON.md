@@ -18,9 +18,10 @@ El directorio indicado debe existir; el corredor crea y limpia un subdirectorio 
 | Archivo de proyección (MiB) | 7,98 | 0,125 |
 | Pico de RSS (MiB) | 180 | 98 |
 
-Grafeo merece pruebas con cargas mayores antes de reemplazar la proyección actual. Estos resultados incluyen las implementaciones concretas de ambos adaptadores y no aíslan el rendimiento del motor. Todavía no se probó un cierre abrupto justo después del commit del grafo y antes de confirmar el progreso en SQLite.
+El cambio de proyección conserva SQLite y reconstruye `graph.grafeo` al ejecutar `noesis process` si el archivo aún no existe. La proyección anterior `graph.lbug` se conserva. Se mantienen pendientes las pruebas con cargas mayores y un cierre abrupto justo después del commit del grafo y antes de confirmar el progreso en SQLite. Los tiempos incluyen las implementaciones concretas de ambos adaptadores y no aíslan el rendimiento del motor.
 
 ## Portabilidad de Grafeo
 
 - **Windows x64 nativo, Node 24.23.0:** `npm ci`, `doctor` y las ocho pruebas pasaron. El corredor reprodujo la persistencia, reapertura, lectura y reconstrucción. Con 2.500 versiones, la actualización dio 228 ms p95, la lectura 11,6 ms p95 y la reconstrucción 248 ms. Esta corrida no compara el rendimiento con LadybugDB en Windows.
-- **macOS:** el flujo `grafeo-macos.yml` está preparado para ejecutar la misma suite y el mismo corredor en macOS 15, tanto Apple Silicon como Intel. Todavía no se ejecutó.
+- **macOS 15 Intel, Node 24.23.0:** las ocho pruebas y el corredor pasaron en [GitHub Actions](https://github.com/JoshF8/noesis/actions/runs/47371367676/job/145174821195). Con 2.500 versiones, actualización 2.106 ms p95, lectura 68,2 ms p95 y reconstrucción 2.074 ms. La actualización en ese runner superó el objetivo preliminar de 1 segundo; esta corrida no incluye LadybugDB en el mismo runner.
+- **macOS 15 Apple Silicon, Node 24.23.0:** las ocho pruebas y el corredor pasaron en el [segundo intento](https://github.com/JoshF8/noesis/actions/runs/47371367676/job/145185027158). Con 2.500 versiones, actualización 445 ms p95, lectura 6,8 ms p95 y reconstrucción 454 ms. Esta corrida no incluye LadybugDB en el mismo runner.

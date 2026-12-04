@@ -8,7 +8,7 @@ Capturar no significa memorizar. Memorizar no significa duplicar. Conservar no s
 
 ## Estado
 
-Versión experimental: captura, evidencia, revisión, consulta MCP y proyección del historial en LadybugDB. Reconoce frases explícitas sobre fechas, días y elecciones en español e inglés. No requiere un modelo para extraerlas.
+Versión experimental: captura, evidencia, revisión, consulta MCP y proyección del historial en Grafeo. Reconoce frases explícitas sobre fechas, días y elecciones en español e inglés. No requiere un modelo para extraerlas. SQLite conserva el historial canónico; la [comparación de motores](GRAPH-COMPARISON.md) documenta el cambio de proyección.
 
 | Integración | Verificación |
 | --- | --- |
