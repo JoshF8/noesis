@@ -85,7 +85,7 @@ test("capture, review and recover a deferred decision idempotently", async (t) =
   assert.equal(readyGraph.status, "ready");
   assert.deepEqual(readyGraph.edges, [{ version: proposalId, replaces: 1 }]);
 
-  const persistedGraph = await stat(join(dataDir, "graph.lbug"));
+  const persistedGraph = await stat(join(dataDir, "graph.grafeo"));
   assert.ok(persistedGraph.isFile());
   await stat(join(dataDir, "context.sqlite"));
 
@@ -106,7 +106,7 @@ test("capture, review and recover a deferred decision idempotently", async (t) =
 test("an actual graph write failure leaves the SQLite decision available for recovery", async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "noesis-graph-failure-"));
   t.after(() => rm(dataDir, { recursive: true, force: true }));
-  const graphFile = join(dataDir, "graph.lbug");
+  const graphFile = join(dataDir, "graph.grafeo");
   await writeFile(graphFile, "synthetic invalid LadybugDB file");
   await hook(dataDir, "opencode", turn("UserPromptSubmit", "session", "message", "Acordamos hacer la demo el viernes"));
   await hook(dataDir, "opencode", turn("Stop", "session", "message"));

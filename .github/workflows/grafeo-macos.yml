@@ -1,0 +1,35 @@
+name: Grafeo on macOS
+
+on:
+  push:
+    branches: [experiment/graph-grafeo]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: Grafeo (${{ matrix.arch }})
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: macos-15, arch: arm64 }
+          - { image: macos-15-intel, arch: x64 }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          architecture: ${{ matrix.arch }}
+      - name: Verify the native platform
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: node -e 'if (process.platform !== "darwin" || process.arch !== process.env.EXPECTED_ARCH) process.exit(1)'
+      - run: npm ci
+      - run: npm test
+      - run: node compare-graph.mjs "$RUNNER_TEMP"
