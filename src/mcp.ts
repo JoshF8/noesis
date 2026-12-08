@@ -1,9 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod/v4";
+import { listFindings } from "./repository-findings.js";
 import { getDecision, openStore, pendingDecisions, searchDecisions } from "./storage.js";
 
-export function startMcp(): void {
+export function startMcp(repositoryEvidence = false): void {
   serveStdio(() => {
     const server = new McpServer({ name: "noesis", version: "0.0.0" });
     server.registerTool("context_search", {
@@ -26,12 +27,30 @@ export function startMcp(): void {
     }, ({ version }) => {
       const db = openStore();
       try {
-        const result = { decision: getDecision(db, version) };
+        const result = {
+          decision: getDecision(db, version),
+          ...(repositoryEvidence ? { repository_findings: listFindings(db, "", version, 5, 2) } : {}),
+        };
         return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
       } finally {
         db.close();
       }
     });
+    if (repositoryEvidence) {
+      server.registerTool("context_repository_search", {
+        description: "Search confirmed claims from explicitly authorized Git files. These are historical declarations, not deployed state.",
+        inputSchema: z.object({ query: z.string().trim().min(1).max(256) }),
+        annotations: { readOnlyHint: true },
+      }, ({ query }) => {
+        const db = openStore();
+        try {
+          const result = { results: listFindings(db, query, undefined, 5, 2) };
+          return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
+        } finally {
+          db.close();
+        }
+      });
+    }
     server.registerTool("context_pending", {
       description: "List pending decisions and the current alternatives. Use context_get for evidence.",
       inputSchema: z.object({}),
