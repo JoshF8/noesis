@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -10,10 +12,10 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const cli = resolve("dist/cli.js");
 
-async function run(args, dataDir, input) {
+async function run(args, dataDir, input, environment) {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(process.execPath, [cli, ...args], {
-      env: { ...process.env, NOESIS_DATA_DIR: dataDir },
+      env: { ...process.env, ...environment, NOESIS_DATA_DIR: dataDir },
       stdio: ["pipe", "pipe", "pipe"],
     });
     let stdout = "";
@@ -52,6 +54,54 @@ function turn(event, session, id, prompt) {
     ...(prompt === undefined ? {} : { prompt }),
   };
 }
+
+test("local Laya suggestions require review while rule-based decisions still work", async (t) => {
+  const dataDir = await mkdtemp(join(tmpdir(), "noesis-laya-"));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  const quote = "La interfaz del importador va a mostrar los errores por archivo.";
+  const unrelated = "Hoy solo revisé mis notas de la reunión.";
+  const requests = [];
+  const server = createServer(async (request, response) => {
+    let body = "";
+    for await (const chunk of request) body += chunk;
+    const { model, state } = JSON.parse(body);
+    requests.push(state);
+    response.end(JSON.stringify({
+      model, state_truncated: false, answers: { decision: { choice: state === `user: ${quote}` ? "explicit" : "none" } },
+    }));
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const env = { NOESIS_LAYA: "1", NOESIS_OLLAYA_PORT: String(server.address().port) };
+  const command = (args, event) => run(args, dataDir, event && JSON.stringify(event), env);
+
+  for (const [id, prompt] of [
+    ["laya", quote],
+    ["rule", "Acordamos hacer la demo el viernes"],
+    ["assent", "Sí, dale"],
+    ["unrelated", unrelated],
+  ]) {
+    await command(["hook", "opencode"], turn("UserPromptSubmit", "laya-session", id, prompt));
+  }
+  await command(["hook", "opencode"], turn("Stop", "laya-session", "stop"));
+  await command(["process"]);
+  await command(["process"]);
+
+  assert.deepEqual(requests, [`user: ${quote}`, `user: ${unrelated}`]);
+  const [proposal] = JSON.parse(await command(["notices", "opencode"]));
+  assert.equal(proposal.value, quote);
+  const db = new DatabaseSync(join(dataDir, "context.sqlite"), { readOnly: true });
+  try {
+    assert.deepEqual(db.prepare("SELECT state FROM decision ORDER BY version").all().map((row) => row.state), ["pending", "current"]);
+    assert.equal(db.prepare("SELECT quote FROM evidence WHERE version=?").get(proposal.version).quote, quote);
+    assert.equal(db.prepare("SELECT count(*) AS count FROM turn WHERE prompt IS NOT NULL").get().count, 0);
+    await command(["review", String(proposal.version), "accept"]);
+    assert.equal(db.prepare("SELECT state FROM decision WHERE version=?").get(proposal.version).state, "current");
+  } finally {
+    db.close();
+  }
+});
 
 test("capture, review and recover a deferred decision idempotently", async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "noesis-vertical-"));

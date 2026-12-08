@@ -3,6 +3,7 @@ import { runDoctor } from "./doctor.js";
 import { harnessSchema, hookSchema } from "./decisions.js";
 import { readGraph, updateGraph } from "./graph.js";
 import { hookConfiguration, kiroNotice, runHarnessHook } from "./harness-hooks.js";
+import { layaSuggestsDecision } from "./laya.js";
 import { acknowledgeNotice, enqueuePrompt, notices, openStore, processTurns, releaseTurns, reviewDecision, storageStatus } from "./storage.js";
 
 const [command, arg, detail, ...extra] = process.argv.slice(2);
@@ -76,10 +77,22 @@ async function main() {
         else if (event.hook_event_name !== "SessionStart") releaseTurns(db, harness, event);
       }
     } else if (command === "process" && !arg) {
+      let layaAvailable = process.env.NOESIS_LAYA === "1";
+      const deadline = AbortSignal.timeout(8_000);
+      const suggest = layaAvailable ? async (prompt: string) => {
+        if (!layaAvailable || deadline.aborted) return false;
+        try {
+          return await layaSuggestsDecision(prompt, process.env.NOESIS_OLLAYA_PORT ?? "11435", deadline);
+        } catch {
+          layaAvailable = false;
+          console.error("Noesis: Laya no está disponible; se mantienen las reglas locales.");
+          return false;
+        }
+      } : undefined;
       let processed = 0;
       let batch: number;
       do {
-        batch = processTurns(db);
+        batch = await processTurns(db, suggest);
         processed += batch;
       } while (batch === 25 && processed < 100);
       await updateGraph(db);

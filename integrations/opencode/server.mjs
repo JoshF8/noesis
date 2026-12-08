@@ -45,7 +45,7 @@ export default Plugin.define({
         await ctx.session.synthetic({
           sessionID,
           resume: false,
-          text: `Noesis: decisión #${notice.version} pendiente de revisión. Pide el detalle por MCP o usa /noesis-review ${notice.version} accept|dismiss.`,
+          text: `Noesis: ¿querés guardar la decisión #${notice.version}? Pide el detalle por MCP o usa /noesis-review ${notice.version} accept|dismiss.`,
         });
         await run(["ack", "opencode", String(notice.version)]);
       }
