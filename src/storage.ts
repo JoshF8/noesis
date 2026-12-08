@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { canonical, digest, extractDecision, searchTerm, type Harness, type Hook } from "./decisions.js";
+import { eligibleForLaya } from "./laya.js";
 
 export function dataDirectory(): string {
   const override = process.env.NOESIS_DATA_DIR;
@@ -81,7 +82,8 @@ export function openStore(): DatabaseSync {
 
 export function enqueuePrompt(db: DatabaseSync, harness: Harness, event: Hook): void {
   const prompt = event.prompt?.trim();
-  if (!prompt || !extractDecision(prompt)) return;
+  if (!prompt || (!extractDecision(prompt) &&
+      !(process.env.NOESIS_LAYA === "1" && eligibleForLaya(prompt)))) return;
   const id = event.message_id ?? event.turn_id ?? digest(prompt);
   db.prepare("INSERT OR IGNORE INTO turn(harness, session, external_id, prompt) VALUES (?, ?, ?, ?)")
     .run(harness, event.session_id, id, prompt);
@@ -102,11 +104,24 @@ function addEvidence(db: DatabaseSync, version: number, turn: number, quote: str
   db.prepare("INSERT INTO evidence VALUES (?, ?, ?, ?)").run(version, turn, quote, digest(quote));
 }
 
-export function processTurns(db: DatabaseSync): number {
+export async function processTurns(
+  db: DatabaseSync,
+  suggest?: (prompt: string) => Promise<boolean>,
+): Promise<number> {
+  const batch = db.prepare("SELECT seq, harness, session, prompt FROM turn WHERE ready=1 AND prompt IS NOT NULL ORDER BY seq LIMIT 25").all() as Turn[];
+  const classified: { turn: Turn; candidate: ReturnType<typeof extractDecision>; suggested: boolean }[] = [];
+  for (const turn of batch) {
+    const candidate = extractDecision(turn.prompt);
+    const suggested = !candidate && suggest !== undefined && eligibleForLaya(turn.prompt) && await suggest(turn.prompt);
+    classified.push({ turn, candidate, suggested });
+  }
+
   return transaction(db, () => {
-    const turns = db.prepare("SELECT seq, harness, session, prompt FROM turn WHERE ready=1 AND prompt IS NOT NULL ORDER BY seq LIMIT 25").all() as Turn[];
-    for (const turn of turns) {
-      const candidate = extractDecision(turn.prompt);
+    const pending = db.prepare("SELECT 1 FROM turn WHERE seq=? AND ready=1 AND prompt=?");
+    const finish = db.prepare("UPDATE turn SET prompt=NULL, topic=? WHERE seq=?");
+    for (const { turn, candidate, suggested } of classified) {
+      // Another process may have handled this turn while the model ran.
+      if (!pending.get(turn.seq, turn.prompt)) continue;
       let topic: string | null = null;
       if (candidate) {
         if (candidate.topic !== null) {
@@ -121,10 +136,17 @@ export function processTurns(db: DatabaseSync): number {
           if (subjects.length === 1 && !String(subjects[0].topic).startsWith("choice:")) topic = String(subjects[0].topic);
         }
         if (topic) recordDecision(db, turn, topic, candidate);
+      } else if (suggested) {
+        // A classifier cannot extract a normalized topic or value. Preserve the
+        // exact statement and keep it pending, regardless of the returned label.
+        recordDecision(db, turn, `statement:${digest(canonical(turn.prompt))}`, {
+          kind: "choice", topic: "Decisión sugerida por Laya", value: turn.prompt,
+          tentative: true, quote: turn.prompt,
+        });
       }
-      db.prepare("UPDATE turn SET prompt=NULL, topic=? WHERE seq=?").run(topic, turn.seq);
+      finish.run(topic, turn.seq);
     }
-    return turns.length;
+    return batch.length;
   });
 }
 
