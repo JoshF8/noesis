@@ -1,0 +1,48 @@
+{"id":"mix-13","language":"mixed","kind":"none","messages":[{"role":"user","text":"The build passed on my laptop, pero CI still fails with that weird timeout."}],"domain":"tech"}
+{"id":"mix-14","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"Ya quedó decidido: the API will return 204 for an empty result, no más 404."}],"domain":"tech"}
+{"id":"mix-15","language":"mixed","kind":"tentative","messages":[{"role":"user","text":"I’m leaning toward splitting the worker, aunque primero quiero medir memory usage."}],"domain":"tech"}
+{"id":"mix-16","language":"mixed","kind":"none","messages":[{"role":"assistant","text":"Podríamos pin the dependency to v3.2."},{"role":"user","text":"Makes sense, I'll check the changelog."}],"domain":"tech"}
+{"id":"mix-17","language":"mixed","kind":"explicit","messages":[{"role":"assistant","text":"¿Dejamos el cache en Redis?"},{"role":"user","text":"Sí, confirmado; keep Redis for the session cache."}],"domain":"tech"}
+{"id":"mix-18","language":"mixed","kind":"none","messages":[{"role":"user","text":"I thought we said PostgreSQL, pero revisé el chat y solo era una opción."}],"domain":"tech"}
+{"id":"mix-19","language":"mixed","kind":"none","messages":[{"role":"user","text":"Sales asked whether we can include onboarding in the quote, pero no mandé nada todavía."}],"domain":"sales"}
+{"id":"mix-20","language":"mixed","kind":"explicit","messages":[{"role":"assistant","text":"Should we quote the support package at $800 per month?"},{"role":"user","text":"Sí, aprobamos ese precio para el piloto."}],"domain":"sales"}
+{"id":"mix-21","language":"mixed","kind":"tentative","messages":[{"role":"user","text":"We might offer a 10% discount si firman antes de junio, subject to finance approval."}],"domain":"sales"}
+{"id":"mix-22","language":"mixed","kind":"none","messages":[{"role":"user","text":"El cliente dijo 'that sounds reasonable', pero no es lo mismo que aceptar la propuesta, right?"}],"domain":"sales"}
+{"id":"mix-23","language":"mixed","kind":"none","messages":[{"role":"assistant","text":"Podríamos bundle the analytics add-on with the basic plan."},{"role":"user","text":"Interesting, I'll mention it in the call."}],"domain":"sales"}
+{"id":"mix-24","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"We decided not to extend the free trial; déjalo en 14 días como está."}],"domain":"sales"}
+{"id":"mix-25","language":"mixed","kind":"tentative","messages":[{"role":"user","text":"Quizá pida an extension until Monday, but I want to finish the draft this weekend."}],"domain":"study"}
+{"id":"mix-26","language":"mixed","kind":"none","messages":[{"role":"user","text":"The professor mentioned a possible oral exam; eso no significa que ya esté en el calendario."}],"domain":"study"}
+{"id":"mix-27","language":"mixed","kind":"explicit","messages":[{"role":"assistant","text":"¿Nos quedamos con el tema de renewable energy?"},{"role":"user","text":"Sí, that’s final. I already submitted it on the portal."}],"domain":"study"}
+{"id":"mix-28","language":"mixed","kind":"none","messages":[{"role":"user","text":"I could join the lab group, aunque primero quiero ver cómo se reparten las tareas."}],"domain":"study"}
+{"id":"mix-29","language":"mixed","kind":"none","messages":[{"role":"assistant","text":"We can meet to review your citations on Wednesday."},{"role":"user","text":"Thanks, pero todavía no sé si voy a poder."}],"domain":"study"}
+{"id":"mix-30","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"Correction: the exam is in room 204, no en el 240; the department confirmed it this morning."}],"domain":"study"}
+{"id":"mix-31","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"¿Qué hacemos con el sábado?"},{"role":"assistant","text":"We could try the coastal trail."},{"role":"user","text":"Listo, vamos a la costa. I booked the bus."}],"domain":"personal"}
+{"id":"mix-32","language":"mixed","kind":"none","messages":[{"role":"user","text":"Did you feed the cat o le toca a Dani?"}],"domain":"personal"}
+{"id":"mix-33","language":"mixed","kind":"none","messages":[{"role":"user","text":"Mi bici hace ruido, but the brakes work fine."}],"domain":"personal"}
+{"id":"mix-34","language":"mixed","kind":"tentative","messages":[{"role":"user","text":"Maybe take the early train para visitar a mis padres; sigo viendo horarios."}],"domain":"personal"}
+{"id":"mix-35","language":"mixed","kind":"explicit","messages":[{"role":"assistant","text":"Should I leave the spare key with Ana?"},{"role":"user","text":"Sí, con Ana. That’s settled."}],"domain":"personal"}
+{"id":"mix-36","language":"mixed","kind":"none","messages":[{"role":"user","text":"Si llueve, would the picnic be canceled?"}],"domain":"personal"}
+{"id":"mix-37","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"Corrección: no vamos con polling; we settled on server-sent events for status updates."}],"domain":"tech"}
+{"id":"mix-38","language":"mixed","kind":"none","messages":[{"role":"user","text":"Can you show me an example of the migration output? Maybe use a fake customer name."},{"role":"assistant","text":"Sure, something like: 'Added column region to accounts'."}],"domain":"tech"}
+{"id":"mix-39","language":"mixed","kind":"tentative","messages":[{"role":"user","text":"Maybe the retry limit could be five, pero let's see what the load test says."}],"domain":"tech"}
+{"id":"mix-40","language":"mixed","kind":"none","messages":[{"role":"user","text":"El branch está listo; do you want me to open a PR or wait for the design notes?"}],"domain":"tech"}
+{"id":"mix-41","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"For the parser, nos quedamos con la estrategia incremental. Ya la probé con el dataset grande."}],"domain":"tech"}
+{"id":"mix-42","language":"mixed","kind":"none","messages":[{"role":"assistant","text":"We could name the endpoint /v2/summary."},{"role":"user","text":"Nice, I hadn't thought about the naming yet."}],"domain":"tech"}
+{"id":"mix-43","language":"mixed","kind":"none","messages":[{"role":"user","text":"Can you draft a sample follow-up saying the proposal expires Friday? Es solo para revisar el tono."}],"domain":"sales"}
+{"id":"mix-44","language":"mixed","kind":"tentative","messages":[{"role":"user","text":"Por ahora, maybe quote implementation separately; quiero escuchar primero al equipo de delivery."}],"domain":"sales"}
+{"id":"mix-45","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"Confirmado with the buyer: la factura va en euros, not dollars."}],"domain":"sales"}
+{"id":"mix-46","language":"mixed","kind":"none","messages":[{"role":"assistant","text":"We could set the renewal reminder 30 days out."},{"role":"user","text":"Got it, eso lo vemos después de cerrar el contract."}],"domain":"sales"}
+{"id":"mix-47","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"Cambio de plan: vamos a present the annual option first; the monthly plan stays available as fallback."}],"domain":"sales"}
+{"id":"mix-48","language":"mixed","kind":"none","messages":[{"role":"user","text":"They asked for a revised estimate, aunque no dijeron si el budget includes travel."}],"domain":"sales"}
+{"id":"mix-49","language":"mixed","kind":"none","messages":[{"role":"user","text":"El profe subió las notas."},{"role":"assistant","text":"Do you want to ask for a review?"},{"role":"user","text":"Gracias, I was just checking the average."}],"domain":"study"}
+{"id":"mix-50","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"For my thesis, voy a entrevistar a seis docentes; the committee approved the plan."}],"domain":"study"}
+{"id":"mix-51","language":"mixed","kind":"tentative","messages":[{"role":"user","text":"I’m leaning toward the evening class, pero me falta ver el horario del bus."}],"domain":"study"}
+{"id":"mix-52","language":"mixed","kind":"none","messages":[{"role":"user","text":"Si cambio de carrera, would my credits transfer?"}],"domain":"study"}
+{"id":"mix-53","language":"mixed","kind":"explicit","messages":[{"role":"assistant","text":"What about using the case study?"},{"role":"user","text":"¿El de Lima o Quito?"},{"role":"assistant","text":"The one from Quito."},{"role":"user","text":"Ese sí, go ahead with that one for the report."}],"domain":"study"}
+{"id":"mix-54","language":"mixed","kind":"none","messages":[{"role":"user","text":"El paper dice \"we chose random sampling\". That’s their method, not ours."}],"domain":"study"}
+{"id":"mix-55","language":"mixed","kind":"none","messages":[{"role":"assistant","text":"How about a road trip?"},{"role":"user","text":"¿A dónde?"},{"role":"assistant","text":"Maybe Portland."},{"role":"user","text":"Sounds fun, pero no estoy diciendo que sí."}],"domain":"personal"}
+{"id":"mix-56","language":"mixed","kind":"tentative","messages":[{"role":"user","text":"Creo que prefiero cancelar el gym membership; I need a day to think."}],"domain":"personal"}
+{"id":"mix-57","language":"mixed","kind":"none","messages":[{"role":"user","text":"Is the rent due today o mañana?"}],"domain":"personal"}
+{"id":"mix-58","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"Ya renové el lease for another year. Firmé hoy."}],"domain":"personal"}
+{"id":"mix-59","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"I need a dentist near home."},{"role":"assistant","text":"¿Reservo el turno del viernes?"},{"role":"user","text":"Yes, ese horario queda confirmado."}],"domain":"personal"}
+{"id":"mix-60","language":"mixed","kind":"none","messages":[{"role":"user","text":"Correction: el vecino dijo Thursday, no Tuesday. No sé cuándo voy yo."}],"domain":"personal"}

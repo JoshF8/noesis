@@ -3,11 +3,12 @@ import { runDoctor } from "./doctor.js";
 import { harnessSchema, hookSchema } from "./decisions.js";
 import { readGraph, updateGraph } from "./graph.js";
 import { hookConfiguration, kiroNotice, runHarnessHook } from "./harness-hooks.js";
-import { layaSuggestsDecision } from "./laya.js";
+import { classifyWithLaya, layaSuggestsDecision } from "./laya.js";
+import { classifyWindow } from "./system1.js";
 import { acknowledgeNotice, enqueuePrompt, notices, openStore, processTurns, releaseTurns, reviewDecision, storageStatus } from "./storage.js";
 
 const [command, arg, detail, ...extra] = process.argv.slice(2);
-const usage = "Usage: noesis doctor | mcp | integration <claude|codex|kiro> | status | process | review <id> <accept|dismiss> | graph";
+const usage = "Usage: noesis doctor | mcp | integration <claude|codex|kiro> | status | process | review <id> <accept|dismiss> | graph | system1 [--laya]";
 
 function versionId(value: string): number {
   const version = Number(value);
@@ -15,7 +16,7 @@ function versionId(value: string): number {
   return version;
 }
 
-async function hookInput(kiro = false) {
+async function readInput() {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of process.stdin) {
@@ -24,7 +25,11 @@ async function hookInput(kiro = false) {
     if (size > 64 * 1024) throw new Error("Hook payload exceeds 64 KiB");
     chunks.push(bytes);
   }
-  const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+async function hookInput(kiro = false) {
+  const data = await readInput();
   if (!data || typeof data !== "object") throw new Error("Invalid hook payload");
   if (kiro) {
     const aliases = new Map([
@@ -38,6 +43,15 @@ async function hookInput(kiro = false) {
 }
 
 async function main() {
+  if (command === "system1" && !detail && (!arg || arg === "--laya")) {
+    try {
+      console.log(JSON.stringify(await classifyWindow(await readInput(), arg ? classifyWithLaya : undefined)));
+      return 0;
+    } catch {
+      console.error("System 1: invalid window or unavailable classifier.");
+      return 1;
+    }
+  }
   if (extra.length || (command !== undefined && !["--help", "doctor", "mcp", "hook", "harness-hook", "integration", "kiro-notice", "status", "process", "review", "notices", "ack", "graph"].includes(command))) {
     console.error(usage);
     return 2;

@@ -18,6 +18,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "doctor": "node dist/cli.js doctor",
+    "benchmark:system1": "npm run --silent build && node benchmark/system1.mjs",
     "test": "npm run build && npm run doctor && node --test test/*.test.mjs"
   },
   "dependencies": {
