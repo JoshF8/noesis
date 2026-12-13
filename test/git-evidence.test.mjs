@@ -85,12 +85,15 @@ CREATE TABLE billing.invoices (
   const prior = process.env.NOESIS_DATA_DIR;
   process.env.NOESIS_DATA_DIR = dataDir;
   const db = openStore();
-  t.after(() => db.close());
   if (prior === undefined) delete process.env.NOESIS_DATA_DIR;
   else process.env.NOESIS_DATA_DIR = prior;
-  reviewFinding(db, first[0].id, true, 1);
-  reviewFinding(db, mirror.id, true, 1, first[0].id);
-  reviewFinding(db, rationale.id, true, 1);
+  try {
+    reviewFinding(db, first[0].id, true, 1);
+    reviewFinding(db, mirror.id, true, 1, first[0].id);
+    reviewFinding(db, rationale.id, true, 1);
+  } finally {
+    db.close();
+  }
   assert.deepEqual(architecture("decision", "1").findings.map(({ role, citations }) => [role, citations.length]), [
     ["rationale", 1], ["implementation", 2],
   ]);
