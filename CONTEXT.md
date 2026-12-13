@@ -15,7 +15,13 @@ _Evitar_: guardado manual mediante una herramienta MCP.
 Decisión detectada cuya evidencia es tentativa o entra en conflicto con una decisión vigente, por lo que todavía no se incorpora al conocimiento vigente.
 
 **Cita de evidencia**:
-Fragmento mínimo de la fuente que respalda una decisión y que Noesis conserva localmente junto con su procedencia.
+Fragmento mínimo de una fuente que respalda o refuta una afirmación y que Noesis conserva localmente junto con su procedencia.
+
+**Hallazgo de arquitectura**:
+Afirmación comprobable sobre lo que una fuente autorizada muestra acerca de la implementación de un sistema.
+
+**Justificativo de una decisión**:
+Afirmación respaldada por una fuente autorizada que documenta por qué se tomó una decisión.
 
 **Aviso de revisión**:
 Mensaje que Noesis muestra por iniciativa propia en el harness donde detectó una decisión pendiente de revisión.
@@ -31,6 +37,12 @@ Mensaje que Noesis muestra por iniciativa propia en el harness donde detectó un
 - La persona puede revisar y confirmar una **Decisión pendiente de revisión** desde el harness que recibe el **Aviso de revisión**, sin abrir otra interfaz.
 - Si el harness de origen está cerrado, el **Aviso de revisión** se conserva y se muestra la próxima vez que la persona use ese harness.
 - Si la conversación original desaparece, la **Cita de evidencia** de una decisión registrada sigue disponible sin conservar la conversación completa.
+- Cada **Hallazgo de arquitectura** requiere confirmación de la persona antes de incorporarse al conocimiento vigente; varias **Citas de evidencia** pueden respaldar el mismo hallazgo.
+- Si cambia la evidencia de un **Hallazgo de arquitectura** o aparece evidencia discordante, Noesis pide revisión y conserva el historial sin reemplazar el hallazgo en silencio.
+- Un **Hallazgo de arquitectura** puede vincularse a la versión concreta de una decisión que ayuda a explicar; el enlace se conserva si una decisión posterior la reemplaza.
+- La persona elige la versión al revisar el **Hallazgo de arquitectura**. Si todavía no conoce la relación, puede confirmar el hallazgo sin vincularlo a una decisión.
+- Un **Justificativo de una decisión** conserva su propia cita y se consulta junto con los **Hallazgos de arquitectura** vinculados a la misma versión.
+- Una migración puede respaldar lo que declara en una revisión del repositorio. El esquema resultante, el estado de producción y el motivo de la decisión son afirmaciones distintas y requieren evidencia propia.
 
 ## Ejemplo
 
@@ -40,3 +52,5 @@ Mensaje que Noesis muestra por iniciativa propia en el harness donde detectó un
 > **Producto:** «Queda pendiente de revisión. “Acordamos mover la demo al lunes” sí puede quedar vigente si no contradice una decisión vigente.»
 > **Desarrollo:** «¿Codex puede consultar una decisión capturada desde OpenCode?»
 > **Producto:** «Sí. Los harnesses conectados comparten el único espacio de trabajo del MVP.»
+> **Desarrollo:** «Una migración declara `CREATE TABLE invoices`. ¿Eso prueba que la tabla existe en producción o por qué se creó?»
+> **Producto:** «Solo respalda lo que declara esa revisión. Para responder por producción o por el motivo, necesitamos otras citas.»

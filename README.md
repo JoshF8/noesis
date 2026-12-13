@@ -17,6 +17,22 @@ Versión experimental: captura, evidencia, revisión, consulta MCP y proyección
 | Codex | Captura y revisión en el CLI real; aviso en App Server y consulta por MCP desde ese mismo cliente. |
 | Kiro IDE / CLI V3 | Configuración, captura y aviso probados con fixtures. Pendiente verificar una sesión real. |
 
+## Evidencia de repositorios
+
+Indicá explícitamente la raíz del repositorio y cada ruta autorizada. Noesis lee el archivo regular en `HEAD` y conserva la cita con revisión, líneas y hash. El detector propone hallazgos a partir de sentencias independientes `CREATE TABLE`, `ALTER TABLE` y `DROP TABLE` en migraciones PostgreSQL. La cita acredita lo que declara la migración, sin aplicar SQL ni consultar una base.
+
+```sh
+noesis architecture scan /ruta/al/repo migrations/001.sql
+noesis architecture rationale /ruta/al/repo docs/adr/0001.md 12 14 "Elegimos PostgreSQL para permitir conciliación."
+noesis architecture pending
+noesis architecture review 1 7
+noesis architecture decision 7
+```
+
+En el ejemplo, `1` es el hallazgo y `7` la versión de la decisión. Para confirmar sin vínculo, omití la versión. Para reunir una cita con un hallazgo confirmado de la misma afirmación, añadí su ID como tercer argumento de `review`. `show <id>` muestra una cita concreta y `search <consulta>` busca hallazgos confirmados. Si cambia una cita, la nueva propuesta muestra el antecedente. Un hallazgo que el detector deja de encontrar se señala en el resultado del escaneo y conserva su cita histórica.
+
+Por defecto las citas Git se consultan por CLI. Para compartir hallazgos confirmados con un harness autorizado, iniciá **ese** servidor con `noesis mcp --repository-evidence`. `context_get` incluye los hallazgos de la versión consultada y `context_repository_search` permite buscarlos por separado.
+
 ## Desarrollo local
 
 Con Node 24.23.0 y su npm incluido (`nvm use` en WSL/Linux/macOS si ya instalaste esa versión):
