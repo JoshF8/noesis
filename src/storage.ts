@@ -37,12 +37,13 @@ export function openStore(): DatabaseSync {
   const db = new DatabaseSync(join(directory, "context.sqlite"), { timeout: 1500 });
   try {
     const version = () => db.prepare("PRAGMA user_version").get()?.user_version;
-    if (version() !== 1) {
+    if (version() !== 2) {
       db.exec("PRAGMA journal_mode = WAL");
       transaction(db, () => {
-        if (version() === 1) return;
-        if (version() !== 0) throw new Error("Unsupported Noesis database version");
-        db.exec(`
+        const current = version();
+        if (current === 2) return;
+        if (current !== 0 && current !== 1) throw new Error("Unsupported Noesis database version");
+        if (current === 0) db.exec(`
           CREATE TABLE turn (
             seq INTEGER PRIMARY KEY, harness TEXT NOT NULL, session TEXT NOT NULL, external_id TEXT NOT NULL,
             prompt TEXT, ready INTEGER NOT NULL DEFAULT 0, topic TEXT,
@@ -69,7 +70,22 @@ export function openStore(): DatabaseSync {
             singleton INTEGER PRIMARY KEY CHECK(singleton = 1), revision INTEGER NOT NULL, applied INTEGER NOT NULL
           ) STRICT;
           INSERT INTO projection VALUES (1, 0, -1);
-          PRAGMA user_version = 1;
+        `);
+        db.exec(`
+          CREATE TABLE repository_finding (
+            id INTEGER PRIMARY KEY,
+            repository TEXT NOT NULL, revision TEXT NOT NULL, path TEXT NOT NULL, slot TEXT NOT NULL,
+            first_line INTEGER NOT NULL, last_line INTEGER NOT NULL, quote TEXT NOT NULL, hash TEXT NOT NULL,
+            statement TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('implementation','rationale')),
+            state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','accepted','dismissed')),
+            previous INTEGER REFERENCES repository_finding(id),
+            grouped_with INTEGER REFERENCES repository_finding(id),
+            decision_version INTEGER REFERENCES decision(version)
+          ) STRICT;
+          CREATE INDEX repository_finding_source ON repository_finding(repository, path, slot, id);
+          CREATE INDEX repository_finding_decision ON repository_finding(decision_version);
+          CREATE INDEX repository_finding_group ON repository_finding(grouped_with);
+          PRAGMA user_version = 2;
         `);
       });
     }

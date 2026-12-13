@@ -8,7 +8,7 @@ import { classifyWindow } from "./system1.js";
 import { acknowledgeNotice, enqueuePrompt, notices, openStore, processTurns, releaseTurns, reviewDecision, storageStatus } from "./storage.js";
 
 const [command, arg, detail, ...extra] = process.argv.slice(2);
-const usage = "Usage: noesis doctor | mcp | integration <claude|codex|kiro> | status | process | review <id> <accept|dismiss> | graph | system1 [--laya]";
+const usage = "Usage: noesis doctor | mcp [--repository-evidence] | integration <claude|codex|kiro> | status | process | review <id> <accept|dismiss> | graph | architecture | system1 [--laya]";
 
 function versionId(value: string): number {
   const version = Number(value);
@@ -52,6 +52,9 @@ async function main() {
       return 1;
     }
   }
+  if (command === "architecture") {
+    return (await import("./repository-cli.js")).runRepositoryCli(process.argv.slice(3));
+  }
   if (extra.length || (command !== undefined && !["--help", "doctor", "mcp", "hook", "harness-hook", "integration", "kiro-notice", "status", "process", "review", "notices", "ack", "graph"].includes(command))) {
     console.error(usage);
     return 2;
@@ -61,8 +64,8 @@ async function main() {
     return 0;
   }
   if (command === "doctor" && !arg) return runDoctor();
-  if (command === "mcp" && !arg) {
-    (await import("./mcp.js")).startMcp();
+  if (command === "mcp" && (!arg || arg === "--repository-evidence") && !detail) {
+    (await import("./mcp.js")).startMcp(arg === "--repository-evidence");
     return 0;
   }
   if ((command === "harness-hook" || command === "integration") && arg && !detail) {
