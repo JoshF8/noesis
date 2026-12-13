@@ -17,6 +17,16 @@ Versión experimental: captura, evidencia, revisión, consulta MCP y proyección
 | Codex | Captura y revisión en el CLI real; aviso en App Server y consulta por MCP desde ese mismo cliente. |
 | Kiro IDE / CLI V3 | Configuración, captura y aviso probados con fixtures. Pendiente verificar una sesión real. |
 
+## Prueba System 1 sin guardar datos
+
+Después de compilar, prueba una confirmación contextual en Bash:
+
+```sh
+echo '[{"role":"assistant","text":"¿Usamos SQLite para el catálogo?"},{"role":"user","text":"Sí, dale."}]' | node dist/cli.js system1
+```
+
+Devuelve `{"kind":"explicit","reason":"confirmation","evidence":[0,1],"action":"propose"}`. Si quitas la pregunta, la misma respuesta queda en `defer`. El [comparador](benchmark/README.md) permite medir el efecto del contexto. Esta prueba en modo sombra recibe solo los mensajes que le pases; los hooks actuales siguen capturando únicamente mensajes de usuario.
+
 ## Evidencia de repositorios
 
 Indicá explícitamente la raíz del repositorio y cada ruta autorizada. Noesis lee el archivo regular en `HEAD` y conserva la cita con revisión, líneas y hash. El detector propone hallazgos a partir de sentencias independientes `CREATE TABLE`, `ALTER TABLE` y `DROP TABLE` en migraciones PostgreSQL. La cita acredita lo que declara la migración, sin aplicar SQL ni consultar una base.

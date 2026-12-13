@@ -1,0 +1,48 @@
+{"id":"es-13","language":"es","kind":"none","messages":[{"role":"user","text":"¿Con Rust se puede leer ese formato de logs?"}],"domain":"tech"}
+{"id":"es-14","language":"es","kind":"explicit","messages":[{"role":"user","text":"Para el servicio de ingesta ya acordamos quedarnos con Go; no migremos a Rust."}],"domain":"tech"}
+{"id":"es-15","language":"es","kind":"tentative","messages":[{"role":"user","text":"Estoy pensando probar SQLite para guardar los resultados locales, pero no lo decidí."}],"domain":"tech"}
+{"id":"es-16","language":"es","kind":"explicit","messages":[{"role":"assistant","text":"Podemos fijar la revisión técnica para el miércoles a las diez."},{"role":"user","text":"Sí, confirmada para el miércoles."}],"domain":"tech"}
+{"id":"es-17","language":"es","kind":"none","messages":[{"role":"user","text":"En el ejemplo de configuración aparece `timeout: 30`; es solo una muestra, no un valor aprobado."}],"domain":"tech"}
+{"id":"es-18","language":"es","kind":"none","messages":[{"role":"user","text":"No quedamos en desplegar hoy, ¿verdad?"}],"domain":"tech"}
+{"id":"es-19","language":"es","kind":"tentative","messages":[{"role":"user","text":"Podríamos ofrecer el paquete básico a 900 euros, aunque falta revisar los números."}],"domain":"sales"}
+{"id":"es-20","language":"es","kind":"none","messages":[{"role":"assistant","text":"Sugiero escribirle a Marta con una propuesta de renovación."},{"role":"user","text":"Gracias, lo voy a pensar."}],"domain":"sales"}
+{"id":"es-21","language":"es","kind":"explicit","messages":[{"role":"user","text":"Ya está: enviamos la cotización revisada a NorteSur hoy antes de las cinco."}],"domain":"sales"}
+{"id":"es-22","language":"es","kind":"none","messages":[{"role":"user","text":"¿El cliente pidió una rebaja del diez por ciento o lo estoy mezclando con otra cuenta?"}],"domain":"sales"}
+{"id":"es-23","language":"es","kind":"explicit","messages":[{"role":"assistant","text":"¿Confirmamos la demo con Lumen para el viernes por la mañana?"},{"role":"user","text":"Confirmo, viernes a las 9:30. No la muevas al jueves."}],"domain":"sales"}
+{"id":"es-24","language":"es","kind":"none","messages":[{"role":"user","text":"No prometamos entrega para junio todavía; operaciones no ha confirmado capacidad."}],"domain":"sales"}
+{"id":"es-25","language":"es","kind":"explicit","messages":[{"role":"user","text":"La entrega del ensayo es el 14 de noviembre; lo confirmé recién en el campus virtual."}],"domain":"study"}
+{"id":"es-26","language":"es","kind":"none","messages":[{"role":"user","text":"¿Alguien sabe si el parcial incluye los capítulos cuatro y cinco?"}],"domain":"study"}
+{"id":"es-27","language":"es","kind":"tentative","messages":[{"role":"user","text":"Tal vez me anote en estadística aplicada el próximo semestre, si logro acomodar el horario."}],"domain":"study"}
+{"id":"es-28","language":"es","kind":"none","messages":[{"role":"assistant","text":"Podrías estudiar en la biblioteca los sábados."},{"role":"user","text":"¿Hasta qué hora está abierta?"}],"domain":"study"}
+{"id":"es-29","language":"es","kind":"none","messages":[{"role":"user","text":"No cambié de tema de tesis todavía; solo estoy comparando dos enfoques."}],"domain":"study"}
+{"id":"es-30","language":"es","kind":"explicit","messages":[{"role":"assistant","text":"¿Dejamos el grupo de estudio para el martes a las seis?"},{"role":"user","text":"Sí, queda fijo el martes. Aviso al resto."}],"domain":"study"}
+{"id":"es-31","language":"es","kind":"none","messages":[{"role":"user","text":"¿Cuánto cuesta mudarse cerca de la oficina? Solo necesito una referencia."}],"domain":"personal"}
+{"id":"es-32","language":"es","kind":"explicit","messages":[{"role":"assistant","text":"Entonces, ¿pasás Navidad con tu hermana este año?"},{"role":"user","text":"Sí, ya arreglamos: viajo el 23 y vuelvo después de Año Nuevo."}],"domain":"personal"}
+{"id":"es-33","language":"es","kind":"none","messages":[{"role":"user","text":"Mi vecino se va a vivir a Córdoba en abril; yo no tengo planes de mudarme."}],"domain":"personal"}
+{"id":"es-34","language":"es","kind":"none","messages":[{"role":"user","text":"¿Te parece raro que todavía no le haya contestado a Leo?"}],"domain":"personal"}
+{"id":"es-35","language":"es","kind":"tentative","messages":[{"role":"user","text":"A lo mejor adopto un gato cuando termine la mudanza, pero primero tengo que ver si el edificio lo permite."}],"domain":"personal"}
+{"id":"es-36","language":"es","kind":"explicit","messages":[{"role":"user","text":"Confirmado con mi familia: el almuerzo es en casa de mi madre el domingo 8."}],"domain":"personal"}
+{"id":"es-37","language":"es","kind":"explicit","messages":[{"role":"user","text":"El martes no puede el equipo."},{"role":"assistant","text":"¿Movemos el mantenimiento al jueves 19?"},{"role":"user","text":"Sí, queda ese día."}],"domain":"tech"}
+{"id":"es-38","language":"es","kind":"none","messages":[{"role":"assistant","text":"Yo usaría Redis para la cola."},{"role":"user","text":"Interesante, ¿qué ventaja tendría frente a RabbitMQ?"}],"domain":"tech"}
+{"id":"es-39","language":"es","kind":"none","messages":[{"role":"user","text":"Si el test falla en Windows, revisamos la ruta; todavía no cambiemos el pipeline."}],"domain":"tech"}
+{"id":"es-40","language":"es","kind":"tentative","messages":[{"role":"user","text":"Quizá convenga pasar el análisis al notebook compartido; déjame consultarlo con el equipo."}],"domain":"tech"}
+{"id":"es-41","language":"es","kind":"explicit","messages":[{"role":"assistant","text":"¿Entonces documentamos la API con OpenAPI?"},{"role":"user","text":"Sí, esa queda como decisión. La actualizamos en el mismo PR."}],"domain":"tech"}
+{"id":"es-42","language":"es","kind":"none","messages":[{"role":"user","text":"La versión 2.4 salió ayer; te cuento el dato por si afecta la compatibilidad."}],"domain":"tech"}
+{"id":"es-43","language":"es","kind":"none","messages":[{"role":"user","text":"En el role-play, el vendedor dice «te lo dejo a mitad de precio». Es diálogo inventado."}],"domain":"sales"}
+{"id":"es-44","language":"es","kind":"explicit","messages":[{"role":"assistant","text":"¿Renovamos el contrato?"},{"role":"user","text":"¿Con soporte premium?"},{"role":"assistant","text":"No, solo el plan anual."},{"role":"user","text":"Cerrado, renovamos en esas condiciones."}],"domain":"sales"}
+{"id":"es-45","language":"es","kind":"tentative","messages":[{"role":"user","text":"Me inclino por ofrecer una prueba de dos semanas, pero quiero validar si el margen lo permite."}],"domain":"sales"}
+{"id":"es-46","language":"es","kind":"none","messages":[{"role":"assistant","text":"Podrías llamar al contacto de Valparaíso mañana."},{"role":"user","text":"Ahora estoy armando la lista de preguntas para esa llamada."}],"domain":"sales"}
+{"id":"es-47","language":"es","kind":"none","messages":[{"role":"user","text":"Si aceptan la propuesta, vemos el calendario; por ahora no reserves ninguna fecha."}],"domain":"sales"}
+{"id":"es-48","language":"es","kind":"explicit","messages":[{"role":"user","text":"Queda acordado: el seguimiento de la cuenta Arce será por correo, no por WhatsApp."}],"domain":"sales"}
+{"id":"es-49","language":"es","kind":"tentative","messages":[{"role":"user","text":"Quizá pida una extensión para el informe, pero primero intentaré terminarlo este fin de semana."}],"domain":"study"}
+{"id":"es-50","language":"es","kind":"explicit","messages":[{"role":"user","text":"Me corrijo: la exposición no es el lunes, la profesora la pasó al jueves."}],"domain":"study"}
+{"id":"es-51","language":"es","kind":"none","messages":[{"role":"user","text":"Para practicar la presentación, inventé este caso: «elegimos a Rivera como director del proyecto»."}],"domain":"study"}
+{"id":"es-52","language":"es","kind":"none","messages":[{"role":"assistant","text":"Una opción es dejar la materia para el año que viene."},{"role":"user","text":"No sé todavía, quiero hablarlo con mi tutora."}],"domain":"study"}
+{"id":"es-53","language":"es","kind":"explicit","messages":[{"role":"user","text":"Ya lo decidí: voy a cursar francés los lunes y miércoles, en el turno tarde."}],"domain":"study"}
+{"id":"es-54","language":"es","kind":"none","messages":[{"role":"user","text":"¿La beca cubre también los libros o solo la matrícula?"}],"domain":"study"}
+{"id":"es-55","language":"es","kind":"none","messages":[{"role":"user","text":"¿Qué puedo hacer antes del desayuno?"},{"role":"assistant","text":"Podrías correr."},{"role":"user","text":"¿Y si tengo poco tiempo?"},{"role":"assistant","text":"Una caminata corta."}],"domain":"personal"}
+{"id":"es-56","language":"es","kind":"explicit","messages":[{"role":"user","text":"Ya se lo confirmé: voy al viaje, pero solo puedo quedarme hasta el domingo."}],"domain":"personal"}
+{"id":"es-57","language":"es","kind":"explicit","messages":[{"role":"user","text":"Cambié de idea y ya se lo confirmé: este año paso las fiestas en casa, no en la costa."}],"domain":"personal"}
+{"id":"es-58","language":"es","kind":"tentative","messages":[{"role":"user","text":"Quizá empiece terapia en enero; estoy buscando profesionales y todavía no elegí."}],"domain":"personal"}
+{"id":"es-59","language":"es","kind":"none","messages":[{"role":"user","text":"En la novela que estoy leyendo, la protagonista deja su trabajo y se va a vivir al campo."}],"domain":"personal"}
+{"id":"es-60","language":"es","kind":"none","messages":[{"role":"user","text":"Si consigo entradas, capaz voy al recital; por ahora no compré nada."}],"domain":"personal"}

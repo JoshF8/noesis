@@ -1,0 +1,48 @@
+{"id":"en-13","language":"en","kind":"none","messages":[{"role":"user","text":"The API keeps timing out when the image is large."}],"domain":"tech"}
+{"id":"en-14","language":"en","kind":"explicit","messages":[{"role":"user","text":"We settled on Redis for the job queue, not RabbitMQ."}],"domain":"tech"}
+{"id":"en-15","language":"en","kind":"tentative","messages":[{"role":"user","text":"I could see us moving the service to Go, though I'm not ready to call that."}],"domain":"tech"}
+{"id":"en-16","language":"en","kind":"none","messages":[{"role":"assistant","text":"We could pin the dependency to the current minor version."},{"role":"user","text":"That might avoid surprises."}],"domain":"tech"}
+{"id":"en-17","language":"en","kind":"explicit","messages":[{"role":"assistant","text":"Should we keep the cache for 30 minutes?"},{"role":"user","text":"Yes. Thirty minutes is the agreed TTL."}],"domain":"tech"}
+{"id":"en-18","language":"en","kind":"none","messages":[{"role":"user","text":"The migration failed on staging, but production hasn't been touched."}],"domain":"tech"}
+{"id":"en-19","language":"en","kind":"explicit","messages":[{"role":"user","text":"For the renewal, we agreed to offer the annual plan at $840."}],"domain":"sales"}
+{"id":"en-20","language":"en","kind":"none","messages":[{"role":"user","text":"The prospect asked whether we can include onboarding; I said I'd check."}],"domain":"sales"}
+{"id":"en-21","language":"en","kind":"tentative","messages":[{"role":"user","text":"We might quote them a six-month pilot, depending on what legal says."}],"domain":"sales"}
+{"id":"en-22","language":"en","kind":"none","messages":[{"role":"assistant","text":"A short discovery call could help qualify the account."}],"domain":"sales"}
+{"id":"en-23","language":"en","kind":"explicit","messages":[{"role":"user","text":"Let's make the first month free and keep the contract month-to-month after that."}],"domain":"sales"}
+{"id":"en-24","language":"en","kind":"none","messages":[{"role":"user","text":"No, I only said the discount was an example for the role-play, not our real offer."}],"domain":"sales"}
+{"id":"en-25","language":"en","kind":"none","messages":[{"role":"user","text":"I keep mixing up the article deadline and the conference abstract deadline."}],"domain":"study"}
+{"id":"en-26","language":"en","kind":"explicit","messages":[{"role":"user","text":"I've committed to presenting the poster on Thursday afternoon."}],"domain":"study"}
+{"id":"en-27","language":"en","kind":"tentative","messages":[{"role":"user","text":"I may drop the econometrics elective if the workload stays this heavy."}],"domain":"study"}
+{"id":"en-28","language":"en","kind":"explicit","messages":[{"role":"assistant","text":"Would you like to meet your supervisor every other Wednesday?"},{"role":"user","text":"Yes, let's make alternate Wednesdays our regular check-in."}],"domain":"study"}
+{"id":"en-29","language":"en","kind":"none","messages":[{"role":"user","text":"The paper mentions a sample of 120 students, but that's from the published study."}],"domain":"study"}
+{"id":"en-30","language":"en","kind":"none","messages":[{"role":"assistant","text":"You could ask the lecturer for an extension."},{"role":"user","text":"I'm not sure yet; the draft may be manageable tonight."}],"domain":"study"}
+{"id":"en-31","language":"en","kind":"none","messages":[{"role":"user","text":"My sister texted that the plumber never showed up again."}],"domain":"personal"}
+{"id":"en-32","language":"en","kind":"explicit","messages":[{"role":"user","text":"I've booked the cabin for the weekend of June 6. The deposit is paid."}],"domain":"personal"}
+{"id":"en-33","language":"en","kind":"tentative","messages":[{"role":"user","text":"Maybe I'll ask Rowan to feed the cat while I'm away, if they're free."}],"domain":"personal"}
+{"id":"en-34","language":"en","kind":"none","messages":[{"role":"assistant","text":"You could tell your landlord about the leak in writing."},{"role":"user","text":"I took a photo this morning; haven't sent a message yet."}],"domain":"personal"}
+{"id":"en-35","language":"en","kind":"none","messages":[{"role":"user","text":"That quote about forgiving people is from the novel, not something I believe."}],"domain":"personal"}
+{"id":"en-36","language":"en","kind":"explicit","messages":[{"role":"assistant","text":"Do you want to stop sharing your location with the family group?"},{"role":"user","text":"Yes, turn it off. I've decided I don't want location sharing anymore."}],"domain":"personal"}
+{"id":"en-37","language":"en","kind":"explicit","messages":[{"role":"user","text":"Which path is live?"},{"role":"assistant","text":"The old docs say /v1/search."},{"role":"user","text":"Correction: we agreed to use /v2/search. Retire the old path."}],"domain":"tech"}
+{"id":"en-38","language":"en","kind":"none","messages":[{"role":"assistant","text":"A weekly database snapshot would make recovery simpler."}],"domain":"tech"}
+{"id":"en-39","language":"en","kind":"explicit","messages":[{"role":"assistant","text":"For the prototype, let's use SQLite and keep it local."},{"role":"user","text":"Agreed, SQLite stays local for the prototype."}],"domain":"tech"}
+{"id":"en-40","language":"en","kind":"tentative","messages":[{"role":"user","text":"Maybe we try event sourcing for the audit trail? Just an idea."}],"domain":"tech"}
+{"id":"en-41","language":"en","kind":"none","messages":[{"role":"user","text":"We haven't chosen between GraphQL and REST yet."}],"domain":"tech"}
+{"id":"en-42","language":"en","kind":"none","messages":[{"role":"assistant","text":"I'd split the worker from the web process."},{"role":"user","text":"Could be worth testing; what's the memory cost?"}],"domain":"tech"}
+{"id":"en-43","language":"en","kind":"none","messages":[{"role":"assistant","text":"We could send the case study before the call."},{"role":"user","text":"I'll mention it if they ask about implementation."}],"domain":"sales"}
+{"id":"en-44","language":"en","kind":"explicit","messages":[{"role":"assistant","text":"Can we send the proposal?"},{"role":"user","text":"Has procurement replied?"},{"role":"assistant","text":"Not yet. Should we wait?"},{"role":"user","text":"Yes, hold it until they reply."}],"domain":"sales"}
+{"id":"en-45","language":"en","kind":"tentative","messages":[{"role":"user","text":"Perhaps I can bring the enterprise tier down to $1,200, but that's not approved."}],"domain":"sales"}
+{"id":"en-46","language":"en","kind":"none","messages":[{"role":"user","text":"They said the competitor's quote was lower; they didn't give us a number."}],"domain":"sales"}
+{"id":"en-47","language":"en","kind":"explicit","messages":[{"role":"user","text":"We are offering the museum a 10% nonprofit rate. That's confirmed."}],"domain":"sales"}
+{"id":"en-48","language":"en","kind":"none","messages":[{"role":"assistant","text":"Could bundle support with the first year."},{"role":"user","text":"Interesting. I'd want to see the margin before promising it."}],"domain":"sales"}
+{"id":"en-49","language":"en","kind":"explicit","messages":[{"role":"user","text":"I changed my mind: I'm taking the statistics exam in the morning session, not the afternoon one."}],"domain":"study"}
+{"id":"en-50","language":"en","kind":"none","messages":[{"role":"user","text":"If I pass the placement test, I can skip the introductory module."}],"domain":"study"}
+{"id":"en-51","language":"en","kind":"explicit","messages":[{"role":"user","text":"We agreed the group presentation will be on April 18, and I'll cover the methods section."}],"domain":"study"}
+{"id":"en-52","language":"en","kind":"tentative","messages":[{"role":"user","text":"I'm leaning toward using the library archive, unless the scans turn out to be too faint."}],"domain":"study"}
+{"id":"en-53","language":"en","kind":"none","messages":[{"role":"assistant","text":"You might want to switch your thesis topic to urban transport."}],"domain":"study"}
+{"id":"en-54","language":"en","kind":"none","messages":[{"role":"user","text":"I haven't registered for the summer seminar; I'm just comparing the syllabi."}],"domain":"study"}
+{"id":"en-55","language":"en","kind":"explicit","messages":[{"role":"user","text":"We decided to spend the holiday at home this year, not drive up to my parents' place."}],"domain":"personal"}
+{"id":"en-56","language":"en","kind":"none","messages":[{"role":"user","text":"I was furious last night, but honestly, I'm fine with the plan now."}],"domain":"personal"}
+{"id":"en-57","language":"en","kind":"explicit","messages":[{"role":"user","text":"Correction: my appointment is on the 22nd, not the 12th. I've moved it in my calendar."}],"domain":"personal"}
+{"id":"en-58","language":"en","kind":"none","messages":[{"role":"user","text":"The group chat is stressful."},{"role":"assistant","text":"You could mute it."},{"role":"user","text":"Would I still see mentions?"},{"role":"assistant","text":"Only if you enable them."}],"domain":"personal"}
+{"id":"en-59","language":"en","kind":"tentative","messages":[{"role":"user","text":"I could possibly move closer to work next year, but I haven't looked seriously."}],"domain":"personal"}
+{"id":"en-60","language":"en","kind":"none","messages":[{"role":"user","text":"The recipe says two teaspoons of salt; I haven't actually cooked it yet."}],"domain":"personal"}

@@ -54,13 +54,16 @@ async function waitForNotices(dataDir, harness) {
   assert.fail(`Timed out waiting for ${harness} notice`);
 }
 
-async function waitForGraph(dataDir) {
+async function waitForGraph(dataDir, expectedRevision) {
   const deadline = Date.now() + 5000;
   while (Date.now() < deadline) {
-    if ((await json(["graph"], dataDir)).status === "ready") return;
+    // Don't open Grafeo while a detached worker is still projecting a new revision.
+    const { graph } = await json(["status"], dataDir);
+    if (graph.applied === expectedRevision && graph.revision === expectedRevision &&
+        (await json(["graph"], dataDir)).status === "ready") return;
     await new Promise((resolvePromise) => setTimeout(resolvePromise, 50));
   }
-  assert.fail("Timed out waiting for projection");
+  assert.fail(`Timed out waiting for projection ${expectedRevision}`);
 }
 
 test("harness-hook captures synthetic Claude, Codex and Kiro prompts and releases on Stop", async (t) => {
@@ -77,6 +80,7 @@ test("harness-hook captures synthetic Claude, Codex and Kiro prompts and release
     event("UserPromptSubmit", "codex-session", "La revisión será el lunes", { turn_id: "codex-turn-1" }));
   await run(["harness-hook", "codex"], dataDir,
     event("Stop", "codex-session", undefined, { turn_id: "codex-turn-1" }));
+  await waitForGraph(dataDir, 1);
 
   // Kiro may omit prompt in its event payload and provide it through USER_PROMPT.
   await run(["harness-hook", "kiro"], dataDir,
@@ -84,14 +88,7 @@ test("harness-hook captures synthetic Claude, Codex and Kiro prompts and release
   await run(["harness-hook", "kiro"], dataDir,
     event("Stop", "kiro-session"));
 
-  const deadline = Date.now() + 5000;
-  let dbReady = false;
-  while (!dbReady && Date.now() < deadline) {
-    const state = await json(["graph"], dataDir);
-    dbReady = state.status === "ready";
-    if (!dbReady) await new Promise((resolvePromise) => setTimeout(resolvePromise, 50));
-  }
-  assert.ok(dbReady, "Stop should wake processing and project captured synthetic decisions");
+  await waitForGraph(dataDir, 2);
   assert.equal((await json(["notices", "claude"], dataDir)).length, 0);
 });
 
@@ -103,7 +100,7 @@ test("pending changes are delivered once as harness JSON; internal hooks and not
     event("UserPromptSubmit", "notice-session", "Acordamos que la demo será el viernes"));
   await run(["harness-hook", "claude"], dataDir,
     event("Stop", "notice-session"));
-  await waitForGraph(dataDir);
+  await waitForGraph(dataDir, 1);
 
   await run(["harness-hook", "claude"], dataDir,
     event("UserPromptSubmit", "notice-session", "Quizá la pasemos al lunes"));
@@ -132,7 +129,7 @@ test("pending changes are delivered once as harness JSON; internal hooks and not
   assert.match(review.systemMessage, /revisión registrada/u);
   const db = await json(["notices", "claude"], dataDir);
   assert.deepEqual(db, []);
-  await waitForGraph(dataDir);
+  await waitForGraph(dataDir, 2);
 });
 
 test("Kiro notice command returns skip or a pending question with options", async (t) => {
@@ -144,7 +141,7 @@ test("Kiro notice command returns skip or a pending question with options", asyn
     event("UserPromptSubmit", "kiro-notice-session", "Acordamos que la entrega será el viernes"));
   await run(["harness-hook", "kiro"], dataDir,
     event("Stop", "kiro-notice-session"));
-  await waitForGraph(dataDir);
+  await waitForGraph(dataDir, 1);
   await run(["harness-hook", "kiro"], dataDir,
     event("UserPromptSubmit", "kiro-notice-session", "Quizá la pasemos al lunes"));
   await run(["harness-hook", "kiro"], dataDir,

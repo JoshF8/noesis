@@ -6,6 +6,8 @@ Estos criterios son propuestas previas a la medición. `npm test` cubre el diagn
 
 **Pregunta principal:** con el mismo corpus y política de admisión, ¿se conserva el conocimiento importante con menos inferencia generativa que usando reglas y lotes? Evaluar primero detección de fragmentos útiles y distinción de modalidad; después, pares de duplicados, contradicciones candidatas y relaciones. La calidad del grafo y de la recuperación se verifica por separado.
 
+El [comparador en modo sombra](../benchmark/README.md) separa el efecto del contexto del cambio de clasificador. Las reglas no consumen tokens de inferencia. El ahorro se medirá contra A1.
+
 ### Corpus y referencia
 
 1. Preparar un piloto sintético/representativo de 180 ventanas, estratificadas por español, inglés y mezcla, y por dominio (investigación/estudios, ventas, técnica y tareas personales). Cubrir ruido, decisiones explícitas e implícitas, propuestas del asistente sin respuesta o con aprobación explícita, negación, correcciones, cambios retroactivos, fechas, planes, hipótesis, duplicados y contradicciones falsas. Incluir conversaciones y documentos, especialmente reuniones y notas.

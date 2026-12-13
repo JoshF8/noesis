@@ -1,0 +1,36 @@
+{"id":"es-01","language":"es","kind":"explicit","messages":[{"role":"user","text":"La demo será el lunes."}]}
+{"id":"es-02","language":"es","kind":"explicit","messages":[{"role":"user","text":"Listo, para Noesis nos quedamos con SQLite."}]}
+{"id":"es-03","language":"es","kind":"explicit","messages":[{"role":"assistant","text":"Propongo usar Postgres para el catálogo."},{"role":"user","text":"Sí, dale."}]}
+{"id":"es-04","language":"es","kind":"explicit","messages":[{"role":"user","text":"Dijimos jueves, pero corrijo: la defensa pasa al viernes."}]}
+{"id":"es-05","language":"es","kind":"tentative","messages":[{"role":"user","text":"Quizá usemos CSV para el inventario."}]}
+{"id":"es-06","language":"es","kind":"tentative","messages":[{"role":"user","text":"Por ahora me inclino por mandar el presupuesto el martes; aún no lo confirmo."}]}
+{"id":"es-07","language":"es","kind":"none","messages":[{"role":"assistant","text":"Podríamos mandar el contrato el jueves."}]}
+{"id":"es-08","language":"es","kind":"none","messages":[{"role":"user","text":"Sí, dale."}]}
+{"id":"es-09","language":"es","kind":"none","messages":[{"role":"user","text":"No decidimos usar Excel para las ventas."}]}
+{"id":"es-10","language":"es","kind":"none","messages":[{"role":"user","text":"Voy a escribir una frase ficticia para ilustrar el formato."},{"role":"user","text":"La reunión será el miércoles."}]}
+{"id":"es-11","language":"es","kind":"none","messages":[{"role":"user","text":"¿La mudanza será el sábado?"}]}
+{"id":"es-12","language":"es","kind":"none","messages":[{"role":"user","text":"La entrega será el 2026-02-30."}]}
+{"id":"en-01","language":"en","kind":"explicit","messages":[{"role":"user","text":"We agreed to use DuckDB for the report."}]}
+{"id":"en-02","language":"en","kind":"explicit","messages":[{"role":"user","text":"Put me down for the Tuesday lab; I've committed to that slot."}]}
+{"id":"en-03","language":"en","kind":"explicit","messages":[{"role":"assistant","text":"I suggest hosting the workshop on Friday."},{"role":"user","text":"Go ahead with that."}]}
+{"id":"en-04","language":"en","kind":"explicit","messages":[{"role":"user","text":"The kickoff is scheduled for 2026-12-14."}]}
+{"id":"en-05","language":"en","kind":"tentative","messages":[{"role":"user","text":"Maybe we should use Markdown for the notes."}]}
+{"id":"en-06","language":"en","kind":"tentative","messages":[{"role":"user","text":"Let's pencil in Sunday for packing, subject to confirmation."}]}
+{"id":"en-07","language":"en","kind":"none","messages":[{"role":"assistant","text":"We should use a shared calendar for office hours."},{"role":"user","text":"Thanks for the suggestion."}]}
+{"id":"en-08","language":"en","kind":"none","messages":[{"role":"user","text":"Go ahead with that."}]}
+{"id":"en-09","language":"en","kind":"none","messages":[{"role":"user","text":"We did not agree to use JSON for the export."}]}
+{"id":"en-10","language":"en","kind":"none","messages":[{"role":"user","text":"For the handbook, here's a fictional sample sentence."},{"role":"user","text":"The interview will be on Friday."}]}
+{"id":"en-11","language":"en","kind":"none","messages":[{"role":"user","text":"If the filing moves to Tuesday, let me know."}]}
+{"id":"en-12","language":"en","kind":"none","messages":[{"role":"user","text":"The shipment went out last week."}]}
+{"id":"mix-01","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"La release será el viernes."}]}
+{"id":"mix-02","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"Let's lock it in: hacemos el onboarding el martes."}]}
+{"id":"mix-03","language":"mixed","kind":"explicit","messages":[{"role":"assistant","text":"Para el próximo sprint, I suggest running the usability test on Monday."},{"role":"user","text":"Perfecto, queda así."}]}
+{"id":"mix-04","language":"mixed","kind":"explicit","messages":[{"role":"user","text":"Desestimamos el PDF; for the sales handout we're going with a printed one-pager."}]}
+{"id":"mix-05","language":"mixed","kind":"tentative","messages":[{"role":"user","text":"Maybe we should use SQLite for la migración."}]}
+{"id":"mix-06","language":"mixed","kind":"tentative","messages":[{"role":"user","text":"Por ahora I'd pencil in Thursday para la tutoría."}]}
+{"id":"mix-07","language":"mixed","kind":"none","messages":[{"role":"assistant","text":"My recommendation: pasemos el review al lunes."}]}
+{"id":"mix-08","language":"mixed","kind":"none","messages":[{"role":"user","text":"Sí, sounds good."}]}
+{"id":"mix-09","language":"mixed","kind":"none","messages":[{"role":"user","text":"We didn't agree to move la retrospectiva al domingo."}]}
+{"id":"mix-10","language":"mixed","kind":"none","messages":[{"role":"user","text":"Solo estoy mostrando sample copy para el calendario."},{"role":"user","text":"El rehearsal será el martes."}]}
+{"id":"mix-11","language":"mixed","kind":"none","messages":[{"role":"user","text":"If the supplier calls, vemos si movemos la compra al miércoles."}]}
+{"id":"mix-12","language":"mixed","kind":"none","messages":[{"role":"user","text":"¿Ya confirmaron el venue para el offsite?"}]}
