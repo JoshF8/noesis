@@ -1,0 +1,48 @@
+{"id":"es-horno","language":"es","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Rectifico el pedido: compramos el horno eléctrico, no el de gas."}]}
+{"id":"es-acceso","language":"es","kind":"explicit","critical":true,"messages":[{"role":"user","text":"He revocado el acceso de los becarios al archivo fiscal. Es definitivo."}]}
+{"id":"es-becarios","language":"es","kind":"explicit","critical":true,"messages":[{"role":"assistant","text":"Propongo cubrir el seguro de prácticas."},{"role":"user","text":"Sí, dale."}]}
+{"id":"es-cosecha","language":"es","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Al final firmé con la cooperativa para vender toda la cosecha."}]}
+{"id":"es-taller","language":"es","kind":"explicit","critical":false,"messages":[{"role":"user","text":"Para el taller elegí encuadernación artesanal."}]}
+{"id":"es-museo","language":"es","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Por ahora prefiero ver la muestra de grabados, pero no es seguro."}]}
+{"id":"es-mapas","language":"es","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Me tienta usar mapas en relieve para la clase."}]}
+{"id":"es-patio","language":"es","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Estoy considerando poner baldosas en el patio."}]}
+{"id":"es-cartel","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"El cartel dice «elegimos materiales reciclados». No es una postura mía."}]}
+{"id":"es-concurso","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"No he aceptado ser jurado del concurso."}]}
+{"id":"es-piezas","language":"es","kind":"none","critical":false,"messages":[{"role":"assistant","text":"Pediría las piezas por mensajería urgente."},{"role":"user","text":"Lo voy a consultar."}]}
+{"id":"es-viento","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"Si cambia el viento, el barco podría llegar antes."}]}
+{"id":"es-correo","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"¿Ya funciona el correo de soporte?"}]}
+{"id":"es-guion","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"En mi guion la alcaldesa dice: «Construiremos un puente»."}]}
+{"id":"es-lluvia","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"Anoche llovió en la sierra."}]}
+{"id":"es-coro","language":"es","kind":"none","critical":false,"messages":[{"role":"assistant","text":"Sugiero ensayar con el coro infantil."}]}
+{"id":"en-drone","language":"en","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Scratch the drone order. I've signed for a ground survey instead."}]}
+{"id":"en-archive","language":"en","kind":"explicit","critical":true,"messages":[{"role":"user","text":"We settled on a ten-year retention period for the town records."}]}
+{"id":"en-supplier","language":"en","kind":"explicit","critical":true,"messages":[{"role":"assistant","text":"Shall we pay the glass supplier in full?"},{"role":"user","text":"Yes."}]}
+{"id":"en-union","language":"en","kind":"explicit","critical":true,"messages":[{"role":"user","text":"I formally accepted the union's settlement this morning."}]}
+{"id":"en-ribbon","language":"en","kind":"explicit","critical":false,"messages":[{"role":"user","text":"The blue ribbon is my final pick."}]}
+{"id":"en-pottery","language":"en","kind":"tentative","critical":false,"messages":[{"role":"user","text":"I might take a pottery workshop in May."}]}
+{"id":"en-census","language":"en","kind":"tentative","critical":false,"messages":[{"role":"user","text":"I'm leaning towards excluding empty dwellings from the census."}]}
+{"id":"en-wool","language":"en","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Maybe we should try wool for the lining."}]}
+{"id":"en-pilot","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"The pilot wrote “I've chosen the coastal route.” I'm just translating."}]}
+{"id":"en-ticket","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"I never agreed to pay for the tickets."}]}
+{"id":"en-badge","language":"en","kind":"none","critical":false,"messages":[{"role":"assistant","text":"Let's print staff badges tonight."},{"role":"user","text":"That would be fast."}]}
+{"id":"en-hives","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"If the hives survive, honey output may double."}]}
+{"id":"en-patent","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"Is the patent still valid?"}]}
+{"id":"en-mock","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"Mock slogan: We chose comfort over style."}]}
+{"id":"en-rail","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"The railway has three stops in town."}]}
+{"id":"en-scouts","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"Sounds good."}]}
+{"id":"mixed-import","language":"mixed","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Correction: nada de importar claves, we're generating fresh ones."}]}
+{"id":"mixed-rent","language":"mixed","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Firmé por el local de la esquina, the deposit is paid."}]}
+{"id":"mixed-payroll","language":"mixed","kind":"explicit","critical":true,"messages":[{"role":"assistant","text":"I suggest freezing payroll changes."},{"role":"user","text":"Sí, adelante."}]}
+{"id":"mixed-legal","language":"mixed","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Ya está cerrado con legal: we will disclose the fees."}]}
+{"id":"mixed-cover","language":"mixed","kind":"explicit","critical":false,"messages":[{"role":"user","text":"The cover stays green, eso ya lo decidí."}]}
+{"id":"mixed-garden","language":"mixed","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Maybe plant lavender en el balcón, aún lo estoy pensando."}]}
+{"id":"mixed-quiz","language":"mixed","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Me inclino por hacer un quiz oral, not final yet."}]}
+{"id":"mixed-labels","language":"mixed","kind":"tentative","critical":false,"messages":[{"role":"user","text":"I'm thinking of adding etiquetas bilingües al envase."}]}
+{"id":"mixed-salad","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"En la reseña dicen “we picked the salad”, es una cita."}]}
+{"id":"mixed-switch","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"No aprobé el cambio de router, that's still open."}]}
+{"id":"mixed-photos","language":"mixed","kind":"none","critical":false,"messages":[{"role":"assistant","text":"We could print the photos en blanco y negro."},{"role":"user","text":"Suena curioso, let me check."}]}
+{"id":"mixed-frost","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"If it freezes, se puede romper la tubería."}]}
+{"id":"mixed-sizes","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"¿Hay más tallas in stock?"}]}
+{"id":"mixed-acting","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"Línea de ensayo: “I quit, dejo el equipo”."}]}
+{"id":"mixed-sync","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"El sync tarda un minuto, just an observation."}]}
+{"id":"mixed-snacks","language":"mixed","kind":"none","critical":false,"messages":[{"role":"assistant","text":"Let's order empanadas para el descanso."}]}

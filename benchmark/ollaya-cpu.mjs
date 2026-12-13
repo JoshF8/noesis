@@ -4,6 +4,7 @@ import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { runBenchmark } from "./system1.mjs";
 import { classifyWindow } from "../dist/system1.js";
+import { baseManifest, choiceQuestions } from "../dist/decima.js";
 
 const checkpoints = {
   "laya:multilingual": {
@@ -15,7 +16,7 @@ const checkpoints = {
     weightsRevision: "2e7f4d0757df0215f48f2a9b2b589e1f3a6348ed",
   },
   "decima:base": {
-    manifest: "04092c1005aefaa65400483b23a264afe11ac617b644c081b3e8dc2badba5bd9",
+    manifest: baseManifest,
     weightsRevision: "2468005d5e48e95eb74072c32a6d9df164578071",
   },
   "decima:agent": {
@@ -27,20 +28,9 @@ const checkpoints = {
 const [model, binary, store, split = "dev", mode = "direct", format = "choice"] = process.argv.slice(2);
 const checkpoint = Object.hasOwn(checkpoints, model) ? checkpoints[model] : undefined;
 if (!checkpoint || !binary || !store || !["choice", "binary"].includes(format) || !["direct", "hybrid"].includes(mode)) {
-  throw new Error("Usage: node benchmark/ollaya-cpu.mjs <model> <ollaya-binary> <model-store> [dev|eval|all] [direct|hybrid] [choice|binary]");
+  throw new Error("Usage: node benchmark/ollaya-cpu.mjs <model> <ollaya-binary> <model-store> [dev|eval|all|calibration|final] [direct|hybrid] [choice|binary]");
 }
 
-const choiceQuestions = {
-  decision: {
-    type: "choice",
-    instructions: "Classify the final user message using previous turns as context. A final assistant message alone is not a user decision.",
-    criteria: {
-      none: "No decision candidate supported by the user: a question, negation, fictional example, unapproved assistant suggestion, or assent with no proposal in the window.",
-      tentative: "The user tentatively favors a specific option or schedule, but has not confirmed it.",
-      explicit: "The user clearly states a specific choice or schedule as settled, or expressly approves a specific proposal in the window.",
-    },
-  },
-};
 const binaryQuestions = {
   direct: {
     type: "noul",
@@ -70,14 +60,18 @@ const binaryQuestions = {
 const questions = format === "binary" ? binaryQuestions : choiceQuestions;
 const binaryThreshold = 0.5;
 const scoresByWindow = [];
+let lastScores;
 
 function classifyAnswers(answers) {
-  if (format === "choice") return answers.decision.choice;
+  if (format === "choice") {
+    lastScores = answers.decision;
+    return answers.decision.choice;
+  }
   const scores = Object.fromEntries(Object.keys(binaryQuestions).map((id) => [id, answers[id]?.noul]));
   if (!Object.values(scores).every((value) => Number.isFinite(value) && value >= 0 && value <= 1)) {
     throw new Error("Ollaya did not return all three binary scores in [0, 1]");
   }
-  scoresByWindow.push(scores);
+  lastScores = scores;
   if (scores.direct >= binaryThreshold || scores.approval >= binaryThreshold) return "explicit";
   return scores.tentative >= binaryThreshold ? "tentative" : "none";
 }
@@ -157,7 +151,10 @@ try {
   const report = await runBenchmark({
     name: `${mode}:${name}`,
     classify: mode === "direct" ? infer : async messages => (await classifyWindow(messages, infer)).kind,
-  }, { split, timing: true });
+  }, { split, timing: true, onPrediction(id, prediction) {
+    scoresByWindow.push({ id, prediction, scores: lastScores ?? null });
+    lastScores = undefined;
+  } });
   peakRssKiB = Math.max(peakRssKiB, sampleRssKiB());
   const { models } = await request("/api/ps");
   const loadedModel = models.find((entry) => entry.digest === checkpoint.manifest);
@@ -180,7 +177,8 @@ try {
     policy: format === "choice"
       ? "argmax (no abstention threshold)"
       : "direct or approval passes → explicit; otherwise tentative passes → tentative; otherwise none",
-    ...(format === "binary" && { binaryThreshold, scoresByWindow }),
+    ...(format === "binary" && { binaryThreshold }),
+    scoresByWindow,
     requests: latencies.length,
     coldMs,
     warmP50Ms: percentile(0.50),

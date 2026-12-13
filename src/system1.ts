@@ -11,7 +11,7 @@ const label = z.enum(["explicit", "tentative", "none", "abstain"]);
 type Label = z.infer<typeof label>;
 export type Classifier = (messages: Window) => Promise<Label>;
 
-// Shadow only: indices refer to the caller's window, never to the persistent store.
+// Indices refer to the caller's window, never to the persistent store.
 export async function classifyWindow(input: unknown, classify?: Classifier) {
   const messages = windowSchema.parse(input);
   const index = messages.length - 1;

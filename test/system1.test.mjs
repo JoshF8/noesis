@@ -6,10 +6,58 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadCorpus, runBenchmark } from "../benchmark/system1.mjs";
+import { compare } from "../benchmark/calibration.mjs";
 import { classifyWindow } from "../dist/system1.js";
 import { classifyWithLaya, layaModel } from "../dist/laya.js";
 import { createServer } from "node:http";
 import { once } from "node:events";
+
+test("calibration and final have separate sources and balanced critical coverage", async () => {
+  const seen = new Set();
+  for (const [split, n] of [["all", 180], ["calibration", 48], ["final", 60]]) {
+    const { cases } = await loadCorpus(split);
+    assert.equal(cases.length, n);
+    for (const { id, messages } of cases) {
+      for (const key of [id, JSON.stringify(messages)]) {
+        assert.ok(!seen.has(key), id);
+        seen.add(key);
+      }
+    }
+    if (split === "all") continue;
+    for (const language of ["es", "en", "mixed"]) {
+      const group = cases.filter(row => row.language === language);
+      assert.equal(group.filter(row => row.critical).length, n / 12);
+      assert.equal(group.filter(row => row.kind === "none").length, n / 6);
+    }
+  }
+});
+
+test("calibration joins by ID, preserves rule routes and counts deferred positives as missed", async () => {
+  const scoresByWindow = [];
+  const scores = { choice: "tentative", probabilities: { none: 0.35, tentative: 0.5, explicit: 0.15 } };
+  let inferred;
+  const report = await runBenchmark({
+    name: "hybrid:decima:base@fixture",
+    async classify(...args) {
+      assert.equal(args.length, 1);
+      assert.deepEqual(Object.keys(args[0][0]), ["role", "text"]);
+      inferred = false;
+      return (await classifyWindow(args[0], async () => {
+        inferred = true;
+        return "tentative";
+      })).kind;
+    },
+  }, { split: "calibration", onPrediction(id, prediction) {
+    scoresByWindow.unshift({ id, prediction, scores: inferred ? scores : null });
+  } });
+  report.experiment = { format: "choice", scoresByWindow };
+  const result = await compare(report);
+  assert.ok(result.calibrated.all.candidate.fn > result.original.all.candidate.fn);
+  assert.equal(result.calibrated.all.proposals + result.calibrated.all.abstentions,
+    result.original.all.proposals + result.original.all.abstentions);
+  scoresByWindow[0].id = scoresByWindow[1].id;
+  await assert.rejects(compare(report), /matching/);
+});
 
 test("the baseline CLI scores pre-filter windows reproducibly and leaves the data directory empty", async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "noesis-system1-"));

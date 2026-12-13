@@ -21,7 +21,7 @@ El comando imprime una tabla. `--json` añade hash de la selección, matrices de
 | `eval` | 37–60 | 72 | Evaluación posterior a la selección |
 | `all` | 01–60 | 180 | Inspección global |
 
-Las 144 ventanas nuevas equilibran técnica, ventas, estudios y vida personal. Por dominio, idioma y partición nueva hay tres negativos, dos decisiones explícitas y una tentativa. Las etiquetas son sintéticas, sin doble anotación independiente. No hay aún conjunto de calibración ni casos críticos etiquetados. Ver [protocolo de validación](../docs/validation.md#system-1).
+Las 144 ventanas añadidas al piloto equilibran técnica, ventas, estudios y vida personal. Por dominio, idioma y partición nueva hay tres negativos, dos decisiones explícitas y una tentativa. Las etiquetas son sintéticas, sin doble anotación independiente. Las particiones de [fase 2.5](#fase-25) quedan fuera de `all`. Ver [protocolo de validación](../docs/validation.md#system-1).
 
 - `explicit`: hay evidencia explícita de elección o acuerdo en la ventana. No se evalúa si esa decisión puede incorporarse como vigente.
 - `tentative`: hay una posible decisión formulada por la persona que quedaría pendiente de revisión.
@@ -74,3 +74,21 @@ node benchmark/ollaya-cpu.mjs decima:small "$(command -v ollaya)" "$OLLAYA_MODEL
 El corredor ejecuta Laya Multilingual y Decima Small, Base y Agent en serie. Elige por F1 de detección en `dev` (desempate por orden anterior) y compara también ese modelo detrás de las reglas. La pregunta `choice` y el formato de roles son iguales para los cuatro; difieren del adaptador `--provider laya` del producto. El modo experimental `binary` se puede indicar después de `direct` o `hybrid` en la ejecución individual.
 
 Cada variante inicia un servidor local temporal en CPU con cuatro hilos. `experiment` informa latencia de la primera inferencia, p50/p95 de las siguientes y suma de RSS del cliente, servidor e hijos muestreada cada 200 ms. Puede omitir picos cortos o contar páginas compartidas dos veces. `provider.latencyMs` mide la ruta completa por ventana, incluidas las que resuelven las reglas. Menos llamadas locales no equivale a ahorro de tokens remotos.
+
+## Fase 2.5
+
+`calibration` (48) y `final` (60) son fuentes sintéticas nuevas. Cada ID identifica una fuente y conversación independiente, con otro asunto en cada caso. Se revisaron manualmente los temas y las paráfrasis; las pruebas detectan duplicados exactos. Cada idioma aporta 8/10 negativos, 3/4 tentativas y 5/6 explícitas respectivamente. `critical` marca 4/5 explícitas por idioma cuya omisión afecta compromisos económicos, derechos, acceso, privacidad u obligaciones operativas. Una cita ajena no expresa elección propia. Una corrección que fija una alternativa sí cuenta; una posibilidad sin preferencia no.
+
+Tras compilar, con `bin` y `store` apuntando al ejecutable y al almacén de Base:
+
+```sh
+set -e
+out=$(mktemp -d)
+node benchmark/ollaya-cpu.mjs decima:base "$bin" "$store" dev hybrid binary > "$out/binary.json"
+for split in dev calibration final eval; do
+  node benchmark/ollaya-cpu.mjs decima:base "$bin" "$store" "$split" hybrid choice > "$out/$split.json"
+  node benchmark/calibration.mjs "$out/$split.json" > "$out/$split-report.json"
+done
+```
+
+`experiment.scoresByWindow` registra `{id,prediction,scores}` después de clasificar, con `null` para rutas sin modelo. `choice` devuelve `choice`, `confidence` y `probabilities`; `binary` devuelve tres puntuaciones `noul` independientes. El comparador verifica hash, IDs, rutas y distribuciones y aplica la política congelada a las mismas respuestas. `changed` y `missed` permiten auditar los cambios y las pérdidas. La prueba `final` ya se abrió; reservar otras fuentes para validar futuros ajustes.

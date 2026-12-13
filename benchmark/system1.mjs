@@ -7,7 +7,7 @@ import { digest, extractDecision } from "../dist/decisions.js";
 import { classifyWindow, windowSchema } from "../dist/system1.js";
 import { classifyWithLaya, layaModel } from "../dist/laya.js";
 
-const splits = ["dev", "eval", "all", "legacy"];
+const splits = ["dev", "eval", "all", "legacy", "calibration", "final"];
 const languages = ["es", "en", "mixed"];
 const labels = ["none", "tentative", "explicit"];
 const outcomes = [...labels, "abstain"];
@@ -21,15 +21,21 @@ const caseSchema = z.strictObject({
 
 export async function loadCorpus(split) {
   if (!splits.includes(split)) throw new Error(`Invalid split: ${split}`);
-  const files = ["system1-v1.jsonl"];
-  if (split !== "legacy") files.push(...languages.map(language => `system1-${language}.jsonl`));
+  const fresh = split === "calibration" || split === "final";
+  const files = fresh ? [`system1-${split}.jsonl`] : ["system1-v1.jsonl"];
+  if (!fresh && split !== "legacy") files.push(...languages.map(language => `system1-${language}.jsonl`));
+  const schema = fresh ? caseSchema.extend({
+    id: z.string().regex(/^[a-z]+-[a-z-]+$/u),
+    critical: z.boolean(),
+  }).refine(entry => entry.id.startsWith(`${entry.language}-`) &&
+    (!entry.critical || entry.kind === "explicit")) : caseSchema;
   const sources = await Promise.all(files.map(file => readFile(new URL(file, import.meta.url), "utf8")));
   const source = sources.map(text => text.trimEnd()).join("\n");
   const ids = new Set();
   const windows = new Set();
   const cases = source.trimEnd().split(/\r?\n/u).map((line, index) => {
     try {
-      const entry = caseSchema.parse(JSON.parse(line));
+      const entry = schema.parse(JSON.parse(line));
       if (ids.has(entry.id)) throw new Error(`Duplicate ID: ${entry.id}`);
       ids.add(entry.id);
       const key = JSON.stringify(entry.messages);
@@ -82,14 +88,14 @@ function summarize(rows, field) {
   };
 }
 
-function byLanguage(rows, field) {
+export function byLanguage(rows, field) {
   return Object.fromEntries(["all", ...languages].map((language) => [
     language,
     summarize(language === "all" ? rows : rows.filter((row) => row.language === language), field),
   ]));
 }
 
-export async function runBenchmark(provider, { timing = false, split = "dev" } = {}) {
+export async function runBenchmark(provider, { timing = false, split = "dev", onPrediction } = {}) {
   const { cases, sha256 } = await loadCorpus(split);
   if (provider && (typeof provider.name !== "string" || !provider.name.trim() ||
       typeof provider.classify !== "function")) {
@@ -110,6 +116,7 @@ export async function runBenchmark(provider, { timing = false, split = "dev" } =
       if (!outcomes.includes(row.provider)) {
         throw new Error(`Invalid prediction from ${provider.name} for ${id}`);
       }
+      onPrediction?.(id, row.provider);
     }
     rows.push({ ...row, messages });
   }

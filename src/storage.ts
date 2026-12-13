@@ -4,6 +4,13 @@ import { isAbsolute, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { canonical, digest, extractDecision, searchTerm, type Harness, type Hook } from "./decisions.js";
 import { eligibleForLaya } from "./laya.js";
+import { classifyWindow, type Classifier, type Window } from "./system1.js";
+
+export function providerMode() {
+  if (process.env.NOESIS_SYSTEM1 === "rules") return "rules";
+  if (process.env.NOESIS_LAYA === "1" && !process.env.NOESIS_SYSTEM1) return "laya";
+  return "decima";
+}
 
 export function dataDirectory(): string {
   const override = process.env.NOESIS_DATA_DIR;
@@ -37,12 +44,12 @@ export function openStore(): DatabaseSync {
   const db = new DatabaseSync(join(directory, "context.sqlite"), { timeout: 1500 });
   try {
     const version = () => db.prepare("PRAGMA user_version").get()?.user_version;
-    if (version() !== 2) {
+    if (version() !== 3) {
       db.exec("PRAGMA journal_mode = WAL");
       transaction(db, () => {
         const current = version();
-        if (current === 2) return;
-        if (current !== 0 && current !== 1) throw new Error("Unsupported Noesis database version");
+        if (current === 3) return;
+        if (current !== 0 && current !== 1 && current !== 2) throw new Error("Unsupported Noesis database version");
         if (current === 0) db.exec(`
           CREATE TABLE turn (
             seq INTEGER PRIMARY KEY, harness TEXT NOT NULL, session TEXT NOT NULL, external_id TEXT NOT NULL,
@@ -71,7 +78,7 @@ export function openStore(): DatabaseSync {
           ) STRICT;
           INSERT INTO projection VALUES (1, 0, -1);
         `);
-        db.exec(`
+        if (current !== 2) db.exec(`
           CREATE TABLE repository_finding (
             id INTEGER PRIMARY KEY,
             repository TEXT NOT NULL, revision TEXT NOT NULL, path TEXT NOT NULL, slot TEXT NOT NULL,
@@ -85,7 +92,11 @@ export function openStore(): DatabaseSync {
           CREATE INDEX repository_finding_source ON repository_finding(repository, path, slot, id);
           CREATE INDEX repository_finding_decision ON repository_finding(decision_version);
           CREATE INDEX repository_finding_group ON repository_finding(grouped_with);
-          PRAGMA user_version = 2;
+        `);
+        db.exec(`
+          ALTER TABLE turn ADD COLUMN previous_assistant TEXT;
+          ALTER TABLE turn ADD COLUMN retry INTEGER NOT NULL DEFAULT 0;
+          PRAGMA user_version = 3;
         `);
       });
     }
@@ -98,11 +109,17 @@ export function openStore(): DatabaseSync {
 
 export function enqueuePrompt(db: DatabaseSync, harness: Harness, event: Hook): void {
   const prompt = event.prompt?.trim();
-  if (!prompt || (!extractDecision(prompt) &&
-      !(process.env.NOESIS_LAYA === "1" && eligibleForLaya(prompt)))) return;
-  const id = event.message_id ?? event.turn_id ?? digest(prompt);
-  db.prepare("INSERT OR IGNORE INTO turn(harness, session, external_id, prompt) VALUES (?, ?, ?, ?)")
-    .run(harness, event.session_id, id, prompt);
+  if (!prompt || prompt.length > 280 || prompt.startsWith("/") || /[\p{Cc}]/u.test(prompt)) return;
+  const mode = providerMode();
+  const previous = harness === "opencode" && mode !== "laya" && !/[\p{Cc}]/u.test(event.previous_assistant ?? "")
+    ? event.previous_assistant ?? null : null;
+  if (!extractDecision(prompt) && !previous &&
+      !(mode === "laya" && eligibleForLaya(prompt)) &&
+      !(mode === "decima" && !/^(?:por ejemplo|for example)\b/iu.test(prompt) &&
+        /\p{L}/u.test(prompt))) return;
+  const id = event.message_id ?? event.turn_id ?? digest(previous ? JSON.stringify([previous, prompt]) : prompt);
+  db.prepare("INSERT OR IGNORE INTO turn(harness, session, external_id, prompt, previous_assistant) VALUES (?, ?, ?, ?, ?)")
+    .run(harness, event.session_id, id, prompt, previous);
 }
 
 export function releaseTurns(db: DatabaseSync, harness: Harness, event: Hook): number {
@@ -113,29 +130,57 @@ export function releaseTurns(db: DatabaseSync, harness: Harness, event: Hook): n
   return Number(result.changes);
 }
 
-type Turn = { seq: number; harness: Harness; session: string; prompt: string };
+type Turn = { seq: number; harness: Harness; session: string; prompt: string; previous_assistant: string | null };
 type Current = { version: number; value: string; title: string; accepted_at: string | null };
 
 function addEvidence(db: DatabaseSync, version: number, turn: number, quote: string): void {
   db.prepare("INSERT INTO evidence VALUES (?, ?, ?, ?)").run(version, turn, quote, digest(quote));
 }
 
-export async function processTurns(
-  db: DatabaseSync,
-  suggest?: (prompt: string) => Promise<boolean>,
-): Promise<number> {
-  const batch = db.prepare("SELECT seq, harness, session, prompt FROM turn WHERE ready=1 AND prompt IS NOT NULL ORDER BY seq LIMIT 25").all() as Turn[];
-  const classified: { turn: Turn; candidate: ReturnType<typeof extractDecision>; suggested: boolean }[] = [];
+async function classifyTurn(turn: Turn, classify?: Classifier) {
+  const messages: Window = [];
+  if (turn.previous_assistant) messages.push({ role: "assistant", text: turn.previous_assistant });
+  messages.push({ role: "user", text: turn.prompt });
+  const result = await classifyWindow(messages, classify);
+  const candidate = result.reason === "rule" ? extractDecision(turn.prompt) : undefined;
+  const correction = /^(?:correcci[oó]n|correction|me corrijo|rectifico|scratch (?:that|what i said)|cambio (?:de plan|importante))\b/iu.test(turn.prompt);
+  const defer = result.reason === "provider" && (result.kind === "abstain" || (result.kind === "none" && correction));
+  const contextual = result.reason === "confirmation" || (result.reason === "ambiguous-proposal" &&
+    /^(?:¿|propongo |sugiero |i suggest |i propose |shall we |let's )/iu.test(turn.previous_assistant ?? ""));
+  const suggested = !candidate && (result.action === "propose" || defer || contextual);
+  return { turn, candidate, suggested, defer: defer || result.action === "defer", needsProvider: result.reason === "provider" };
+}
+
+export async function processTurns(db: DatabaseSync, classify?: Classifier, retry = false, after = 0, unavailable = false) {
+  const batch = db.prepare(`SELECT seq, harness, session, prompt, previous_assistant FROM turn
+    WHERE ready=1 AND prompt IS NOT NULL AND retry=? AND seq > ? ORDER BY seq LIMIT 25`).all(Number(retry), after) as Turn[];
+  const classified: Awaited<ReturnType<typeof classifyTurn>>[] = [];
+  const guarded: Classifier | undefined = classify && (async messages => {
+    if (unavailable) return "abstain";
+    try {
+      return await classify(messages);
+    } catch {
+      unavailable = true;
+      return "abstain";
+    }
+  });
   for (const turn of batch) {
-    const candidate = extractDecision(turn.prompt);
-    const suggested = !candidate && suggest !== undefined && eligibleForLaya(turn.prompt) && await suggest(turn.prompt);
-    classified.push({ turn, candidate, suggested });
+    const item = await classifyTurn(turn, guarded);
+    // Leave failed work ready. Continue resolving deterministic rules in this batch.
+    if (!unavailable || !item.needsProvider) classified.push(item);
   }
 
   return transaction(db, () => {
     const pending = db.prepare("SELECT 1 FROM turn WHERE seq=? AND ready=1 AND prompt=?");
-    const finish = db.prepare("UPDATE turn SET prompt=NULL, topic=? WHERE seq=?");
-    for (const { turn, candidate, suggested } of classified) {
+    const finish = db.prepare("UPDATE turn SET prompt=NULL, previous_assistant=NULL, retry=0, topic=? WHERE seq=?");
+    if (unavailable && !retry) {
+      const postpone = db.prepare("UPDATE turn SET retry=1 WHERE seq=? AND prompt IS NOT NULL");
+      for (const turn of batch) {
+        if (!classified.some(item => item.turn === turn)) postpone.run(turn.seq);
+      }
+    }
+    let processed = 0;
+    for (const { turn, candidate, suggested, defer } of classified) {
       // Another process may have handled this turn while the model ran.
       if (!pending.get(turn.seq, turn.prompt)) continue;
       let topic: string | null = null;
@@ -152,17 +197,23 @@ export async function processTurns(
           if (subjects.length === 1 && !String(subjects[0].topic).startsWith("choice:")) topic = String(subjects[0].topic);
         }
         if (topic) recordDecision(db, turn, topic, candidate);
+        else recordDecision(db, turn, `statement:${digest(canonical(turn.prompt))}`, {
+          ...candidate, topic: "System 1 · revisar contexto", value: turn.prompt, tentative: true,
+        });
       } else if (suggested) {
         // A classifier cannot extract a normalized topic or value. Preserve the
         // exact statement and keep it pending, regardless of the returned label.
-        recordDecision(db, turn, `statement:${digest(canonical(turn.prompt))}`, {
-          kind: "choice", topic: "Decisión sugerida por Laya", value: turn.prompt,
+        const value = turn.previous_assistant
+          ? `Asistente: ${turn.previous_assistant}\nUsuario: ${turn.prompt}` : turn.prompt;
+        recordDecision(db, turn, `statement:${digest(canonical(value))}`, {
+          kind: "choice", topic: defer ? "System 1 · revisar contexto" : "Decisión sugerida por System 1", value,
           tentative: true, quote: turn.prompt,
         });
       }
       finish.run(topic, turn.seq);
+      processed++;
     }
-    return batch.length;
+    return { processed, scanned: batch.length, after: batch.at(-1)?.seq ?? after, unavailable };
   });
 }
 
@@ -235,6 +286,7 @@ export function storageStatus(db: DatabaseSync) {
   return {
     staged: db.prepare("SELECT count(*) AS count FROM turn WHERE prompt IS NOT NULL AND ready=0").get()?.count,
     ready: db.prepare("SELECT count(*) AS count FROM turn WHERE prompt IS NOT NULL AND ready=1").get()?.count,
+    retry: db.prepare("SELECT count(*) AS count FROM turn WHERE retry=1").get()?.count,
     pending_review: db.prepare("SELECT count(*) AS count FROM decision WHERE state='pending'").get()?.count,
     graph: db.prepare("SELECT revision, applied FROM projection WHERE singleton=1").get(),
   };

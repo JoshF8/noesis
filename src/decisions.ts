@@ -11,6 +11,7 @@ export const hookSchema = z.object({
   turn_id: identifier.optional(),
   message_id: identifier.optional(),
   prompt: z.string().optional(),
+  previous_assistant: z.string().trim().min(1).max(1000).optional(),
 });
 export type Hook = z.infer<typeof hookSchema>;
 

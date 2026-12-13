@@ -3,12 +3,13 @@ import { runDoctor } from "./doctor.js";
 import { harnessSchema, hookSchema } from "./decisions.js";
 import { readGraph, updateGraph } from "./graph.js";
 import { hookConfiguration, kiroNotice, runHarnessHook } from "./harness-hooks.js";
-import { classifyWithLaya, layaSuggestsDecision } from "./laya.js";
-import { classifyWindow } from "./system1.js";
-import { acknowledgeNotice, enqueuePrompt, notices, openStore, processTurns, releaseTurns, reviewDecision, storageStatus } from "./storage.js";
+import { classifyWithLaya, eligibleForLaya, layaSuggestsDecision } from "./laya.js";
+import { decimaClassifier } from "./decima.js";
+import { classifyWindow, type Classifier } from "./system1.js";
+import { acknowledgeNotice, enqueuePrompt, notices, openStore, processTurns, providerMode, releaseTurns, reviewDecision, storageStatus } from "./storage.js";
 
 const [command, arg, detail, ...extra] = process.argv.slice(2);
-const usage = "Usage: noesis doctor | mcp [--repository-evidence] | integration <claude|codex|kiro> | status | process | review <id> <accept|dismiss> | graph | architecture | system1 [--laya]";
+const usage = "Usage: noesis doctor | mcp [--repository-evidence] | integration <claude|codex|kiro> | status | process | review <id> <accept|dismiss> | graph | architecture | system1 [--laya|--decima]";
 
 function versionId(value: string): number {
   const version = Number(value);
@@ -43,9 +44,10 @@ async function hookInput(kiro = false) {
 }
 
 async function main() {
-  if (command === "system1" && !detail && (!arg || arg === "--laya")) {
+  if (command === "system1" && !detail && (!arg || arg === "--laya" || arg === "--decima")) {
     try {
-      console.log(JSON.stringify(await classifyWindow(await readInput(), arg ? classifyWithLaya : undefined)));
+      const classify = arg === "--decima" ? decimaClassifier(AbortSignal.timeout(8000)) : arg ? classifyWithLaya : undefined;
+      console.log(JSON.stringify(await classifyWindow(await readInput(), classify)));
       return 0;
     } catch {
       console.error("System 1: invalid window or unavailable classifier.");
@@ -94,24 +96,30 @@ async function main() {
         else if (event.hook_event_name !== "SessionStart") releaseTurns(db, harness, event);
       }
     } else if (command === "process" && !arg) {
-      let layaAvailable = process.env.NOESIS_LAYA === "1";
+      const mode = providerMode();
       const deadline = AbortSignal.timeout(8_000);
-      const suggest = layaAvailable ? async (prompt: string) => {
-        if (!layaAvailable || deadline.aborted) return false;
-        try {
-          return await layaSuggestsDecision(prompt, process.env.NOESIS_OLLAYA_PORT ?? "11435", deadline);
-        } catch {
-          layaAvailable = false;
-          console.error("Noesis: Laya no está disponible; se mantienen las reglas locales.");
-          return false;
-        }
-      } : undefined;
+      const classify: Classifier | undefined = mode === "decima" ? decimaClassifier(deadline)
+        : mode === "laya" ? async messages => {
+          const prompt = messages.at(-1)!.text;
+          return eligibleForLaya(prompt) && await layaSuggestsDecision(prompt, process.env.NOESIS_OLLAYA_PORT ?? "11435", deadline)
+            ? "tentative" : "none";
+        } : undefined;
       let processed = 0;
-      let batch: number;
-      do {
-        batch = await processTurns(db, suggest);
-        processed += batch;
-      } while (batch === 25 && processed < 100);
+      let after = 0;
+      let unavailable = false;
+      let retry = false;
+      for (let i = 0; i < 4; i++) {
+        const batch = await processTurns(db, classify, retry, after, unavailable);
+        processed += batch.processed;
+        unavailable ||= batch.unavailable;
+        after = batch.after;
+        if (batch.scanned < 25) {
+          if (retry || unavailable || !classify) break;
+          retry = true;
+          after = 0;
+        }
+      }
+      if (unavailable) console.error(`Noesis: ${mode} no disponible; trabajo pendiente para reintento.`);
       await updateGraph(db);
       console.log(JSON.stringify({ processed }));
     } else if (command === "review" && arg && (detail === "accept" || detail === "dismiss")) {
