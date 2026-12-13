@@ -9,6 +9,8 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { previousAssistant } from "../integrations/opencode/context.mjs";
+import { decimaModel } from "../dist/decima.js";
 
 const cli = resolve("dist/cli.js");
 
@@ -54,6 +56,77 @@ function turn(event, session, id, prompt) {
     ...(prompt === undefined ? {} : { prompt }),
   };
 }
+
+test("OpenCode uses only adjacent completed assistant text, with attribution and no isolated assent", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "noesis-context-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const text = "¿Usamos SQLite para el catálogo?";
+  const event = { sessionID: "a", messageID: "m", prompt: { text: "Sí, dale." } };
+  const history = [{ type: "assistant", time: { completed: 123 }, content: [
+    { type: "reasoning", text: "private" }, { type: "text", text },
+  ] }];
+  const session = { async context(input) {
+    assert.equal(input.sessionID, "a");
+    return history;
+  } };
+  const previous = await previousAssistant(session, event);
+  assert.equal(previous, text);
+  history.push({ type: "user", id: "intervening" });
+  assert.equal(await previousAssistant(session, event), undefined);
+  for (const id of ["a", "b"]) {
+    await hook(dir, "opencode", { ...turn("UserPromptSubmit", id, "m", event.prompt.text),
+      previous_assistant: id === "a" ? previous : undefined });
+    await hook(dir, "opencode", turn("Stop", id, "m"));
+  }
+  await run(["process"], dir);
+  const db = new DatabaseSync(join(dir, "context.sqlite"));
+  try {
+    const rows = db.prepare("SELECT value,state,quote FROM decision JOIN evidence USING(version)").all();
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].value, `Asistente: ${text}\nUsuario: Sí, dale.`);
+    assert.equal(rows[0].state, "pending");
+    assert.equal(rows[0].quote, event.prompt.text);
+    assert.equal(db.prepare("SELECT count(*) n FROM turn WHERE previous_assistant IS NOT NULL").get().n, 0);
+  } finally {
+    db.close();
+  }
+});
+
+test("Decima retries truncated windows, keeps rules live and routes doubtful scores to review once", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "noesis-decima-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    let data = "";
+    for await (const part of req) data += part;
+    const body = JSON.parse(data);
+    requests.push(body);
+    const correction = body.state.includes("Correction:");
+    res.end(JSON.stringify({ model: body.model, state_truncated: requests.length === 1, answers: { decision:
+      correction ? { choice: "none", probabilities: { none: 0.8, tentative: 0.1, explicit: 0.1 } }
+        : { choice: "tentative", probabilities: { none: 0.35, tentative: 0.5, explicit: 0.15 } },
+    } }));
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const env = { NOESIS_OLLAYA_PORT: String(server.address().port), NOESIS_LAYA: "0" };
+  const cmd = (...args) => run(args, dir, undefined, env);
+  const prompts = ["Me inclino por las clases de danza.", "Correction: compramos el lote sur.", "La demo será el jueves."];
+  for (const [i, text] of prompts.entries()) await hook(dir, "codex", turn("UserPromptSubmit", "private", String(i), text));
+  await hook(dir, "codex", turn("Stop", "private", "end"));
+  assert.equal(JSON.parse(await cmd("process")).processed, 1);
+  assert.equal(JSON.parse(await cmd("status")).retry, 2);
+  assert.equal(requests.length, 1);
+  assert.equal(JSON.parse(await cmd("process")).processed, 2);
+  assert.equal(JSON.parse(await cmd("process")).processed, 0);
+  assert.equal(JSON.parse(await cmd("status")).ready, 0);
+  assert.deepEqual(requests.map(r => r.state), [0, 0, 1].map(i => `user: ${prompts[i]}`));
+  assert.ok(requests.every(r => r.model === decimaModel && !JSON.stringify(r).includes("private")));
+  const pending = JSON.parse(await cmd("notices", "codex"));
+  assert.deepEqual(pending.map(row => row.value), prompts.slice(0, 2));
+  assert.ok(pending.every(row => row.title.includes("revisar contexto")));
+});
 
 test("local Laya suggestions require review while rule-based decisions still work", async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "noesis-laya-"));

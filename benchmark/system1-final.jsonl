@@ -1,0 +1,60 @@
+{"id":"es-notaria","language":"es","kind":"explicit","critical":true,"messages":[{"role":"user","text":"La escritura se firma en la notaría del centro. Ya reservé el turno."}]}
+{"id":"es-drenaje","language":"es","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Retiro la autorización anterior. Aprobamos el drenaje sur en lugar del norte."}]}
+{"id":"es-anonimato","language":"es","kind":"explicit","critical":true,"messages":[{"role":"assistant","text":"¿Publicamos las entrevistas sin nombres?"},{"role":"user","text":"Sí, queda así."}]}
+{"id":"es-licencia","language":"es","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Para la tipografía pagué la licencia comercial; esa es la que vamos a usar."}]}
+{"id":"es-subasta","language":"es","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Cerramos la puja en ocho mil y no vamos a subir más."}]}
+{"id":"es-voces","language":"es","kind":"explicit","critical":false,"messages":[{"role":"user","text":"Al final me quedo con la voz de Julia para narrar el cuento."}]}
+{"id":"es-optica","language":"es","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Todavía tengo dudas, aunque me tira más la montura roja."}]}
+{"id":"es-maleta","language":"es","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Estoy pensando en facturar la maleta grande."}]}
+{"id":"es-harina","language":"es","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Probaría con harina de centeno, sin darlo por hecho."}]}
+{"id":"es-banda","language":"es","kind":"tentative","critical":false,"messages":[{"role":"user","text":"De momento mi candidata para abrir el festival es la banda local."}]}
+{"id":"es-minuta","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"En la minuta de otra entidad figura «aprobamos la fusión». La copié como referencia."}]}
+{"id":"es-tutor","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"Que me hayan ofrecido ser tutor no significa que haya aceptado."}]}
+{"id":"es-reserva","language":"es","kind":"none","critical":false,"messages":[{"role":"assistant","text":"El refugio tiene dos plazas libres. ¿Las reservo?"},{"role":"user","text":"Gracias por buscar, necesito pensarlo."}]}
+{"id":"es-guantes","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"Puede que los guantes se estiren con el uso."}]}
+{"id":"es-acuario","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"¿Cuántos litros caben en el acuario?"}]}
+{"id":"es-sorteo","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"La fecha del sorteo sigue en el aire."}]}
+{"id":"es-tranvia","language":"es","kind":"none","critical":false,"messages":[{"role":"assistant","text":"Yo desviaría el tranvía por la plaza."}]}
+{"id":"es-traduccion","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"La traducción literal de esa frase es «vendimos la finca»."}]}
+{"id":"es-aduana","language":"es","kind":"none","critical":false,"messages":[{"role":"user","text":"El paquete lleva diez días en aduana."}]}
+{"id":"es-merienda","language":"es","kind":"none","critical":false,"messages":[{"role":"assistant","text":"¿Preferís merendar antes o después de nadar?"},{"role":"user","text":"Dale."}]}
+{"id":"en-waiver","language":"en","kind":"explicit","critical":true,"messages":[{"role":"user","text":"I've withdrawn my consent to the tracking study, effective immediately."}]}
+{"id":"en-tuition","language":"en","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Ignore the old installment plan; I paid the full tuition up front."}]}
+{"id":"en-clinic","language":"en","kind":"explicit","critical":true,"messages":[{"role":"assistant","text":"I propose closing the clinic on bank holidays."},{"role":"user","text":"Go ahead with that."}]}
+{"id":"en-trademark","language":"en","kind":"explicit","critical":true,"messages":[{"role":"user","text":"We've filed under the new brand name, Juniper Bell. That's final."}]}
+{"id":"en-demolition","language":"en","kind":"explicit","critical":true,"messages":[{"role":"user","text":"My final call is to cancel the warehouse demolition."}]}
+{"id":"en-seat","language":"en","kind":"explicit","critical":false,"messages":[{"role":"user","text":"Count me in for the front row at the recital."}]}
+{"id":"en-camera","language":"en","kind":"tentative","critical":false,"messages":[{"role":"user","text":"I could go for the compact camera, though I'm still comparing lenses."}]}
+{"id":"en-chair","language":"en","kind":"tentative","critical":false,"messages":[{"role":"user","text":"The oak chair is my current favorite, pending measurements."}]}
+{"id":"en-audio","language":"en","kind":"tentative","critical":false,"messages":[{"role":"user","text":"I'm tempted to record an audio appendix for the field guide."}]}
+{"id":"en-herbs","language":"en","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Maybe I'll grow basil in the kitchen this winter."}]}
+{"id":"en-column","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"A columnist claimed “we backed the mayor.” Those are her words."}]}
+{"id":"en-refund","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"We haven't committed to any refunds for late arrivals."}]}
+{"id":"en-shuttle","language":"en","kind":"none","critical":false,"messages":[{"role":"assistant","text":"What about running a shuttle from the stadium?"},{"role":"user","text":"Worth discussing at some point."}]}
+{"id":"en-clay","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"In dry conditions the clay might crack."}]}
+{"id":"en-pipes","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"Has anyone checked the pipes upstairs?"}]}
+{"id":"en-funds","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"Both funding applications are still under consideration."}]}
+{"id":"en-font","language":"en","kind":"none","critical":false,"messages":[{"role":"assistant","text":"I'd enlarge the chapter headings."}]}
+{"id":"en-skit","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"In the comedy sketch I say “I hereby resign as treasurer.”"}]}
+{"id":"en-river","language":"en","kind":"none","critical":false,"messages":[{"role":"user","text":"The river level fell overnight."}]}
+{"id":"en-parade","language":"en","kind":"none","critical":false,"messages":[{"role":"assistant","text":"The parade starts at noon."},{"role":"user","text":"OK."}]}
+{"id":"mixed-export","language":"mixed","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Cambio importante: no exportamos los historiales. Only aggregate counts will leave the lab, that's final."}]}
+{"id":"mixed-roof","language":"mixed","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Scratch what I said about tiles; firmamos para poner techo de chapa."}]}
+{"id":"mixed-grant","language":"mixed","kind":"explicit","critical":true,"messages":[{"role":"assistant","text":"Propongo devolver el saldo de la subvención."},{"role":"user","text":"Yes, sounds good."}]}
+{"id":"mixed-bid","language":"mixed","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Me corrijo, the bid is binding for ninety days, no sesenta. Ya la envié así."}]}
+{"id":"mixed-port","language":"mixed","kind":"explicit","critical":true,"messages":[{"role":"user","text":"Queda prohibido conectar discos externos, I've made it official policy."}]}
+{"id":"mixed-ink","language":"mixed","kind":"explicit","critical":false,"messages":[{"role":"user","text":"I picked sepia ink para las invitaciones."}]}
+{"id":"mixed-boots","language":"mixed","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Capaz compro las botas de trekking, still on the fence."}]}
+{"id":"mixed-charity","language":"mixed","kind":"tentative","critical":false,"messages":[{"role":"user","text":"I'm leaning toward donating the proceeds al comedor barrial."}]}
+{"id":"mixed-route","language":"mixed","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Por ahora prefiero ir por el túnel, but let's see the traffic first."}]}
+{"id":"mixed-panel","language":"mixed","kind":"tentative","critical":false,"messages":[{"role":"user","text":"Maybe host a panel sobre poesía, no lo cerré."}]}
+{"id":"mixed-memo","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"La circular del otro club dice “we voted to dissolve”. No habla de nosotros."}]}
+{"id":"mixed-courier","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"I didn't authorize the courier to dejarlo en recepción."}]}
+{"id":"mixed-bikes","language":"mixed","kind":"none","critical":false,"messages":[{"role":"assistant","text":"We could rent bikes para recorrer el parque."},{"role":"user","text":"Gracias, I'll ask the others first."}]}
+{"id":"mixed-signal","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"Si hay niebla, the signal might drop."}]}
+{"id":"mixed-glasses","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"¿Encontraste mis lentes in the car?"}]}
+{"id":"mixed-orchard","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"Still no consensus sobre qué árboles podar."}]}
+{"id":"mixed-meal","language":"mixed","kind":"none","critical":false,"messages":[{"role":"assistant","text":"I'd serve soup para empezar la cena."}]}
+{"id":"mixed-script","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"Es un ejercicio de doblaje: “We have selected a new captain”."}]}
+{"id":"mixed-battery","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"El indicador quedó en rojo, battery is low."}]}
+{"id":"mixed-correction","language":"mixed","kind":"none","critical":false,"messages":[{"role":"user","text":"Correction: el manual dice “press twice”, not once. Solo estoy leyendo."}]}

@@ -17,15 +17,20 @@ Versión experimental: captura, evidencia, revisión, consulta MCP y proyección
 | Codex | Captura y revisión en el CLI real; aviso en App Server y consulta por MCP desde ese mismo cliente. |
 | Kiro IDE / CLI V3 | Configuración, captura y aviso probados con fixtures. Pendiente verificar una sesión real. |
 
-## Prueba System 1 sin guardar datos
+## System 1 activo
+
+Los hooks habilitados procesan turnos breves en segundo plano con reglas contextuales y, por defecto, Decima Base local para los casos sin resolver. El modelo propone; la confirmación y la vigencia pasan por el núcleo. [Configuración de Ollaya, privacidad y reintentos](integrations/opencode/README.md#system-1-local). `noesis status` muestra `ready`, `retry` y `pending_review`. `noesis process` vuelve a intentar el trabajo pendiente.
+
+### Prueba sin guardar datos
 
 Después de compilar, prueba una confirmación contextual en Bash:
 
 ```sh
 echo '[{"role":"assistant","text":"¿Usamos SQLite para el catálogo?"},{"role":"user","text":"Sí, dale."}]' | node dist/cli.js system1
+echo '[{"role":"user","text":"Firmé el contrato del nuevo taller por tres años."}]' | node dist/cli.js system1 --decima
 ```
 
-Devuelve `{"kind":"explicit","reason":"confirmation","evidence":[0,1],"action":"propose"}`. Si quitas la pregunta, la misma respuesta queda en `defer`. El [comparador](benchmark/README.md) permite medir el efecto del contexto. Esta prueba en modo sombra recibe solo los mensajes que le pases; los hooks actuales siguen capturando únicamente mensajes de usuario.
+El primer ejemplo devuelve `{"kind":"explicit","reason":"confirmation","evidence":[0,1],"action":"propose"}`. Si quitas la pregunta, la misma respuesta queda en `defer`. El segundo necesita Ollaya. El [comparador](benchmark/README.md) permite medir el efecto del contexto. Estas pruebas solo usan stdin y no abren el almacén.
 
 ## Evidencia de repositorios
 

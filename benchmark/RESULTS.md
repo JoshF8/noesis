@@ -30,3 +30,33 @@ La última fila se añadió **después** de ver la evaluación. Reproducir con `
 - Las reglas solas se abstuvieron 63 veces y devolvieron 9 negativos. En el híbrido evitaron 9 de 72 inferencias y 7 falsos positivos de Base.
 - Reglas → Base detectó 12/12 positivos en español, 12/12 en inglés y 11/12 mixtos. Perdió `mix-37`, una corrección sobre polling. Acertó la modalidad exacta en 42/72 ventanas: confundió 9 decisiones explícitas con tentativas y propuso 20 tentativas sin respaldo. Ningún falso positivo se clasificó como explícito en esta muestra.
 - Siguiente experimento: calibrar las tentativas y evaluar correcciones bilingües en conversaciones independientes. Mantener las sugerencias en modo sombra. No se midió ahorro de tokens contra A1 ni recall crítico; el corpus es sintético y no acredita uso automático.
+
+## Fase 2.5 · Decima Base en sombra
+
+**Avanzar con System 1 como parte central del flujo.** La limitación es de Decima Base para decidir por sí solo qué admitir o descartar. En la prueba nueva se difirieron dos propuestas incorrectas sin pérdidas adicionales, pero la carga conjunta siguió en 41 ventanas y se perdieron cuatro decisiones críticas. [Reproducción](README.md#fase-25). Mismo entorno del piloto, Node 24.23.0.
+
+En `dev`, reglas → Base `choice` obtuvo F1 80,3 %, 22 FP (19 tentativas), 3 FN y p95 caliente 255 ms. `binary` a 0,5 obtuvo 1 FP, 19 FN y 711 ms. Se eligió `choice` por recall y latencia. Se ajustó en `calibration` y se fijó antes de crear `final`: diferir solo tentativas del modelo con puntuación tentativa <0,55 y explícita <0,20. La segunda condición conserva correcciones como `es-horno`, que el primer umbral por sí solo perdería. Es una heurística exploratoria; no se recalibraron probabilidades ni se cambiaron las reglas.
+
+| Partición | Propuestas | FP | FN | Abstenciones | Aciertos exactos | Llamadas | Fría / p50 / p95 ms | RSS MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| dev | 73→69 | 22→20 | 3→5 | 6→10 | 73→72 | 74 | 4412 / 215 / 255 | 1213 |
+| calibration | 30→28 | 9→7 | 3→3 | 1→3 | 34→34 | 39 | 3364 / 207 / 255 | 1206 |
+| final | 38→36 | 14→12 | 6→6 | 3→5 | 38→38 | 49 | 3395 / 208 / 230 | 1207 |
+| eval histórico | 55→50 | 20→16 | 1→2 | 0→5 | 42→42 | 63 | 3156 / 230 / 294 | 1214 |
+
+Antes → después sobre una sola corrida por partición. p50/p95 calientes, sin incluir el análisis offline. `eval` reproduce el piloto sin calibrar y solo mide regresión: se difirió también `en-37`. En `dev` se perdieron adicionalmente `es-32` y `en-33`. Hashes SHA-256 normalizados:
+
+- `calibration`: `db621c0e7764abf911bed847e372d832ca8f27329058e036ba5ca31c5fa64f41`
+- `final`: `a6c2a779d65fd4aadc424cdddf78b8fc258cdfcdfe9e68898ca69882297d9259`
+
+### Prueba final
+
+| Idioma | FP | Detectadas | Críticas (IC 95 % Wilson) | Abstenciones | Inferencias | Brier / ECE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Español | 4→2 | 7/10 | 3/5 (23–88 %) | 2→4 | 16 | 0,215 / 0,175 |
+| Inglés | 5→5 | 10/10 | 5/5 (57–100 %) | 1→1 | 16 | 0,239 / 0,175 |
+| Mixto | 5→5 | 7/10 | 3/5 (23–88 %) | 0→0 | 17 | 0,248 / 0,253 |
+
+La precisión pasó de 63,2 % a 66,7 % (IC final 50–80 %); recall 80 % (63–90 %). Solo cambiaron `es-guantes` y `es-sorteo`. El sistema acertó 13/18 explícitas y 11/12 tentativas; quedaron 10 falsos positivos tentativos y 2 explícitos. Las abstenciones cuentan como errores de modalidad. Brier y ECE usan `1 − p(none)` solo en inferencias, cinco intervalos de ancho 0,2 para ECE, curvas en `original.*.reliability.bins`. Las muestras son pequeñas y de un solo autor; estas puntuaciones no acreditan probabilidades fiables.
+
+`es-anonimato` quedó en abstención por reglas. Base marcó como negativas `es-subasta` y las correcciones críticas `mixed-export` y `mixed-roof`, además de `es-voces` y `mixed-boots`. Priorizar la revisión de estas rutas con nuevos casos y doble anotación. No se sostiene el 95 % crítico por idioma ni se midió ahorro contra A1. Mantener las dudas visibles y sin admisión automática.

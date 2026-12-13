@@ -1,10 +1,12 @@
 import { spawn } from "node:child_process";
 import { isAbsolute } from "node:path";
 import { Plugin } from "@opencode/plugin";
+import { previousAssistant } from "./context.mjs";
 
 export default Plugin.define({
   id: "noesis.capture",
   async setup(ctx) {
+    if (ctx.options.directory && ctx.options.directory !== ctx.location.directory) return;
     const { node, cli } = ctx.options;
     if (typeof node !== "string" || typeof cli !== "string" || !isAbsolute(node) || !isAbsolute(cli)) {
       throw new Error("Noesis needs absolute `node` and `cli` paths");
@@ -53,11 +55,13 @@ export default Plugin.define({
 
     const prompts = await ctx.session.hook("prompt", async (event) => {
       if (event.prompt.text.length <= 280) {
+        const previous = await previousAssistant(ctx.session, event).catch(() => undefined);
         await run(["hook", "opencode"], {
           hook_event_name: "UserPromptSubmit",
           session_id: event.sessionID,
           message_id: event.messageID,
           prompt: event.prompt.text,
+          previous_assistant: previous,
         }).catch(report);
       }
       schedule(() => publishNotices(event.sessionID));
