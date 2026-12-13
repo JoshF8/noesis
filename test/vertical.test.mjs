@@ -80,13 +80,16 @@ test("OpenCode uses only adjacent completed assistant text, with attribution and
   }
   await run(["process"], dir);
   const db = new DatabaseSync(join(dir, "context.sqlite"));
-  t.after(() => db.close());
-  const rows = db.prepare("SELECT value,state,quote FROM decision JOIN evidence USING(version)").all();
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].value, `Asistente: ${text}\nUsuario: Sí, dale.`);
-  assert.equal(rows[0].state, "pending");
-  assert.equal(rows[0].quote, event.prompt.text);
-  assert.equal(db.prepare("SELECT count(*) n FROM turn WHERE previous_assistant IS NOT NULL").get().n, 0);
+  try {
+    const rows = db.prepare("SELECT value,state,quote FROM decision JOIN evidence USING(version)").all();
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].value, `Asistente: ${text}\nUsuario: Sí, dale.`);
+    assert.equal(rows[0].state, "pending");
+    assert.equal(rows[0].quote, event.prompt.text);
+    assert.equal(db.prepare("SELECT count(*) n FROM turn WHERE previous_assistant IS NOT NULL").get().n, 0);
+  } finally {
+    db.close();
+  }
 });
 
 test("Decima retries truncated windows, keeps rules live and routes doubtful scores to review once", async t => {
