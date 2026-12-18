@@ -6,10 +6,10 @@ import { hookConfiguration, kiroNotice, runHarnessHook } from "./harness-hooks.j
 import { classifyWithLaya, eligibleForLaya, layaSuggestsDecision } from "./laya.js";
 import { decimaClassifier } from "./decima.js";
 import { classifyWindow, type Classifier } from "./system1.js";
-import { acknowledgeNotice, enqueuePrompt, notices, openStore, processTurns, providerMode, releaseTurns, reviewDecision, storageStatus } from "./storage.js";
+import { acknowledgeNotice, captureMetrics, enqueuePrompt, notices, openStore, pendingDecisions, processTurns, providerMode, releaseTurns, reviewDecision, storageStatus } from "./storage.js";
 
 const [command, arg, detail, ...extra] = process.argv.slice(2);
-const usage = "Usage: noesis doctor | mcp [--repository-evidence] | integration <claude|codex|kiro> | status | process | review <id> <accept|dismiss> | graph | architecture | system1 [--laya|--decima]";
+const usage = "Usage: noesis doctor | mcp [--repository-evidence] | integration <claude|codex|kiro> | status | metrics | pending [after-id] | process | review <id> <accept|dismiss> | graph | architecture | system1 [--laya|--decima]";
 
 function versionId(value: string): number {
   const version = Number(value);
@@ -57,7 +57,7 @@ async function main() {
   if (command === "architecture") {
     return (await import("./repository-cli.js")).runRepositoryCli(process.argv.slice(3));
   }
-  if (extra.length || (command !== undefined && !["--help", "doctor", "mcp", "hook", "harness-hook", "integration", "kiro-notice", "status", "process", "review", "notices", "ack", "graph"].includes(command))) {
+  if (extra.length || (command !== undefined && !["--help", "doctor", "mcp", "hook", "harness-hook", "integration", "kiro-notice", "status", "metrics", "pending", "process", "review", "notices", "ack", "graph"].includes(command))) {
     console.error(usage);
     return 2;
   }
@@ -130,6 +130,10 @@ async function main() {
       acknowledgeNotice(db, harnessSchema.parse(arg), versionId(detail));
     } else if (command === "graph" && !arg) {
       console.log(JSON.stringify(await readGraph(db)));
+    } else if (command === "metrics" && !arg && !detail) {
+      console.log(JSON.stringify(captureMetrics(db)));
+    } else if (command === "pending" && !detail) {
+      console.log(JSON.stringify(pendingDecisions(db, arg ? versionId(arg) : 0)));
     } else if (command === "status" && !arg) {
       console.log(JSON.stringify(storageStatus(db)));
     } else {

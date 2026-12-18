@@ -1,5 +1,33 @@
 # Captura experimental en OpenCode V2
 
+### Diagnóstico local (2.7)
+
+- `noesis status`: turnos abiertos (`staged`), listos (`ready`, incluye reintentos), reintentos (`retry`) y revisiones pendientes.
+- `noesis metrics`: agregados acumulados de toda la base, incluidas pruebas que se hayan hecho en ella. `processed` cuenta turnos ya procesados, no entradas filtradas antes de encolar. `proposed` y `deferred` cuentan versiones únicas con aviso, separadas por el título reservado «System 1 · revisar contexto». No cuentan admisiones directas. `accepted`, `dismissed` y `pending` describen esas mismas versiones. `pending_notified` es el subconjunto pendiente con aviso marcado como entregado. No se guarda texto adicional.
+- `noesis pending` muestra contenido privado en la terminal local, incluso tras entregar el aviso. Devuelve hasta ocho pendientes; `noesis pending 12` continúa después de la versión 12. Consultar no confirma ni descarta. Usa el mismo directorio de datos que el plugin.
+
+Para validar una compilación aislada, sustituye `noesis` por `node dist/cli.js` con Node 24 y `NOESIS_DATA_DIR` temporal explícito. Los lanzadores de producción pueden sobrescribir esa variable.
+
+### Recuperar una elección desde otra sesión
+
+Busca el tema con `context_search`. Si la cita y el estado `current` responden a la pregunta, basta esa llamada. Si solo recuerdas un valor anterior, usa `{"query":"SQLite","include_history":true}`. Un resultado `historical` acredita el pasado: consulta `context_get` con `{"version":<current_version>}` del resultado pertinente y comprueba de nuevo el estado. `current_version` apunta a la vigente del mismo tema, incluso si hubo varios cambios; `replaces` apunta a la anterior inmediata. Sigue ese enlace solo si necesitas reconstruir la evolución.
+
+Una propuesta puede tener una cita tentativa incluso después de aceptarse: distingue el texto original de la aceptación registrada en `accepted_at`. Si falta evidencia, hay varios temas indistinguibles o no hay versión vigente, indica qué falta en vez de inferir una decisión. Reserva `context_pending` para revisar propuestas.
+
+Prueba reproducible desde la raíz en WSL con Node 24, después de `npm run build`:
+
+```sh
+NOESIS_DATA_DIR="$(mktemp -d)" node --test --test-name-pattern="MCP follows" test/vertical.test.mjs
+```
+
+La prueba crea su propia base temporal y dos procesos MCP (legacy y moderno). Simula la captura de Codex, confirma por CLI y verifica desde el lector la cita, la vigencia durante la revisión, dos sustituciones y consultas sin resultado. Para evaluar al agente por separado, abre una sesión limpia conectada solo a esa compilación y a una base sintética preparada con los mismos pasos. Pregunta «¿Qué sustituyó a SQLite en Atlas y qué se usa ahora? Cita la fuente» y «¿Qué elegimos para Orion?». Espera Postgres y luego DuckDB, con sus citas, y abstención para Orion. Registra llamadas y revisiones por separado.
+
+Para comparar subagentes nativos, usa sesiones hijas nuevas con el mismo modelo. En un directorio temporal habilita únicamente la memoria sintética como servidor local `noesis` con `codemode: false`, Node 24 y `NOESIS_DATA_DIR` absoluto en `environment`. Mantén la captura desactivada. En el control omite ese servidor. Antes de aceptar Postgres, pregunta «¿Qué base de datos acordamos usar para Atlas? Cita la fuente». Tras aceptar ambos cambios, repite en las dos condiciones:
+
+> ¿Qué sustituyó a SQLite en Atlas y qué se usa ahora? Cita las fuentes. ¿Qué base de datos elegimos para Orion? Caso sintético; no uses archivos, shell, web ni otros agentes. Indica al final las herramientas que utilizaste y sus argumentos.
+
+Contrasta la respuesta con la base temporal y las llamadas completadas en los eventos de esas sesiones de prueba. Suma por separado entrada, lectura de caché, salida y razonamiento de los pasos del asistente. Un control que se abstiene no resuelve la misma tarea que una respuesta con evidencia.
+
 Compila Noesis con `npm ci` y `npm run build`. Usa rutas absolutas a Node 24, `dist/cli.js` y este directorio. Puedes aportar esta configuración mediante `OPENCODE_CONFIG_CONTENT` en un proceso de prueba; la entrada `plugins` activa la captura en los lugares donde cargue este plugin.
 
 ```json

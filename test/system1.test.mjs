@@ -102,6 +102,15 @@ test("a short approval needs one adjacent proposal, with both sources preserved"
   }
 });
 
+test("short approvals need context even when the provider would endorse them", async () => {
+  for (const text of ["Sure.", "Confirmo", "De acuerdo!", "Agreed"]) {
+    const reply = { role: "user", text };
+    assert.equal((await classifyWindow([reply], async () => "explicit")).reason, "missing-proposal");
+    const proposal = { role: "assistant", text: "I propose a morning departure." };
+    assert.equal((await classifyWindow([proposal, reply])).reason, "confirmation");
+  }
+});
+
 test("shadow CLI reads bounded input without opening a store", async t => {
   const dir = await mkdtemp(join(tmpdir(), "noesis-shadow-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
