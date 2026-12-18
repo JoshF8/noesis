@@ -30,11 +30,11 @@ export async function classifyWindow(input: unknown, classify?: Classifier) {
   if (/^(?:no (?:decidimos|acordamos)|we (?:did not|didn't) agree|thanks for the suggestion)\b/u.test(text)
       && !/[,;]|\b(?:pero|but|instead|ahora|now)\b/u.test(text)) return result("none", "no-agreement");
   if (/^¿?[^.!?;]+[?]$/u.test(text)) return result("none", "question");
-  if (/^(?:sí|si|yes|ok|dale|perfecto|go ahead|sounds good)(?:,? (?:dale|queda así|with that|sounds good|adelante))?[.!]?$/u.test(text)) {
+  if (/^(?:sí|si|yes|ok|dale|perfecto|go ahead|sounds good|sure|confirmo|adelante|de acuerdo|agreed)(?:,? (?:dale|queda así|with that|sounds good|adelante))?[.!]?$/u.test(text)) {
     if (previous?.role !== "assistant") return result("abstain", "missing-proposal");
     const proposal = context.replace(/[.?!]$/u, "");
     const body = proposal.replace(/^(?:para [^,.?!]+, )?(?:propongo |sugiero |¿(?:usamos|reemplazamos|cambiamos|movemos) |i (?:suggest|propose) |shall we )/u, "");
-    if (body === proposal || !/^\p{L}/u.test(body)
+    if (body === proposal || !/^\p{L}/u.test(body) || /["«»“”]/u.test(proposal)
         || /[,;?!/]|\.\s|\b(?:o|or|and|y|if|si|no|not|pero|but|except|unless|salvo|ejemplo|example)\b/u.test(body)) {
       return result("abstain", "ambiguous-proposal");
     }

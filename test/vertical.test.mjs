@@ -11,6 +11,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { previousAssistant } from "../integrations/opencode/context.mjs";
 import { decimaModel } from "../dist/decima.js";
+import { captureMetrics, enqueuePrompt, openStore, processTurns, releaseTurns } from "../dist/storage.js";
 
 const cli = resolve("dist/cli.js");
 
@@ -92,6 +93,27 @@ test("OpenCode uses only adjacent completed assistant text, with attribution and
   }
 });
 
+test("capture defers attributed positives, denials and missed corrections without promoting negatives", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "noesis-policy-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const old = process.env.NOESIS_DATA_DIR;
+  process.env.NOESIS_DATA_DIR = dir;
+  const db = openStore();
+  if (old === undefined) delete process.env.NOESIS_DATA_DIR;
+  else process.env.NOESIS_DATA_DIR = old;
+  t.after(() => db.close());
+  const prompts = ["Eva dijo «compramos el azul»", "We haven't settled on a date.",
+    "Change of plans: vamos en tren.", "Leo said: “We picked green.”"];
+  for (const [i, prompt] of prompts.entries()) {
+    enqueuePrompt(db, "opencode", turn("UserPromptSubmit", "s", String(i), prompt));
+  }
+  releaseTurns(db, "opencode", turn("Stop", "s", "end"));
+  await processTurns(db, async ([message]) => prompts.indexOf(message.text) < 2 ? "explicit" : "none");
+  assert.deepEqual({ ...captureMetrics(db) }, {
+    processed: 4, retry: 0, proposed: 0, deferred: 3, accepted: 0, dismissed: 0, pending: 3, pending_notified: 0,
+  });
+});
+
 test("Decima retries truncated windows, keeps rules live and routes doubtful scores to review once", async t => {
   const dir = await mkdtemp(join(tmpdir(), "noesis-decima-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -117,6 +139,7 @@ test("Decima retries truncated windows, keeps rules live and routes doubtful sco
   await hook(dir, "codex", turn("Stop", "private", "end"));
   assert.equal(JSON.parse(await cmd("process")).processed, 1);
   assert.equal(JSON.parse(await cmd("status")).retry, 2);
+  assert.equal(JSON.parse(await cmd("metrics")).processed, 1);
   assert.equal(requests.length, 1);
   assert.equal(JSON.parse(await cmd("process")).processed, 2);
   assert.equal(JSON.parse(await cmd("process")).processed, 0);
@@ -126,6 +149,17 @@ test("Decima retries truncated windows, keeps rules live and routes doubtful sco
   const pending = JSON.parse(await cmd("notices", "codex"));
   assert.deepEqual(pending.map(row => row.value), prompts.slice(0, 2));
   assert.ok(pending.every(row => row.title.includes("revisar contexto")));
+  await cmd("ack", "codex", String(pending[0].version));
+  assert.deepEqual(JSON.parse(await cmd("metrics")), {
+    processed: 3, retry: 0, proposed: 0, deferred: 2, accepted: 0, dismissed: 0, pending: 2, pending_notified: 1,
+  });
+  assert.equal(JSON.parse(await cmd("pending"))[0].value, prompts[0]);
+  assert.equal(JSON.parse(await cmd("pending", String(pending[0].version)))[0].value, prompts[1]);
+  await cmd("review", String(pending[0].version), "dismiss");
+  await cmd("review", String(pending[1].version), "accept");
+  assert.deepEqual(JSON.parse(await cmd("metrics")), {
+    processed: 3, retry: 0, proposed: 0, deferred: 2, accepted: 1, dismissed: 1, pending: 0, pending_notified: 0,
+  });
 });
 
 test("local Laya suggestions require review while rule-based decisions still work", async (t) => {
@@ -282,13 +316,7 @@ test("hooks accept all harnesses, deduplicate stable IDs, and reject context-fre
   }
 });
 
-test("legacy and modern MCP clients share the CLI workspace database", async (t) => {
-  const dataDir = await mkdtemp(join(tmpdir(), "noesis-mcp-"));
-  t.after(() => rm(dataDir, { recursive: true, force: true }));
-  await hook(dataDir, "codex", turn("UserPromptSubmit", "mcp-session", "mcp-decision", "Acordamos que la demo será el viernes"));
-  await hook(dataDir, "codex", turn("Stop", "mcp-session", "mcp-decision"));
-  await jsonCommand(["process"], dataDir);
-
+async function mcpClients(t, dataDir) {
   async function connect(name, versionNegotiation) {
     const transport = new StdioClientTransport({
       command: process.execPath,
@@ -310,6 +338,79 @@ test("legacy and modern MCP clients share the CLI workspace database", async (t)
   });
   assert.equal(legacy.client.getProtocolEra(), "legacy");
   assert.equal(modern.client.getProtocolEra(), "modern");
+  return { legacy, modern };
+}
+
+test("MCP follows a former choice to the current evidence across live clients", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "noesis-recovery-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const { legacy: origin, modern: reader } = await mcpClients(t, dir);
+  async function capture(id, text) {
+    await hook(dir, "codex", turn("UserPromptSubmit", "origin", id, text));
+    await hook(dir, "codex", turn("Stop", "origin", id));
+    await jsonCommand(["process"], dir);
+  }
+  async function search(query, include_history = false) {
+    const result = await reader.client.callTool({ name: "context_search", arguments: { query, include_history } });
+    return result.structuredContent.results;
+  }
+  async function get(version) {
+    const result = await reader.client.callTool({ name: "context_get", arguments: { version } });
+    return result.structuredContent.decision;
+  }
+
+  const first = "We agreed to use SQLite for Atlas";
+  const change = "Quizá usemos Postgres para Atlas";
+  await capture("initial", first);
+  const [initial] = await search("Atlas");
+  assert.equal(initial.quote, first);
+  await capture("change", change);
+  const pending = await origin.client.callTool({ name: "context_pending", arguments: {} });
+  const proposals = pending.structuredContent.results;
+  assert.equal(proposals.length, 1);
+  const proposal = proposals[0].version;
+  assert.equal((await get(proposal)).current_version, initial.version);
+  assert.deepEqual(await search("Atlas", true), [initial]);
+  assert.deepEqual(await search("Postgres", true), []);
+
+  await jsonCommand(["review", String(proposal), "accept"], dir);
+  assert.equal((await jsonCommand(["metrics"], dir)).accepted, 1);
+  assert.deepEqual(await search("SQLite"), []);
+  const [former] = await search("SQLite", true);
+  assert.equal(former.state, "historical");
+  assert.equal(former.current_version, proposal);
+  const current = await get(former.current_version);
+  assert.equal(current.state, "current");
+  assert.equal(current.value, "Postgres");
+  assert.equal(current.evidence[0].quote, change);
+  assert.equal(current.replaces, initial.version);
+  assert.equal(current.accepted_at, (await get(initial.version)).ended_at);
+
+  // A saved reference must resolve directly to today's choice, even after two changes.
+  await capture("third", "Decidimos usar DuckDB para Atlas");
+  const [next] = await jsonCommand(["pending"], dir);
+  await jsonCommand(["review", String(next.version), "accept"], dir);
+  assert.equal((await get(initial.version)).current_version, next.version);
+  assert.equal((await search("SQLite", true))[0].current_version, next.version);
+  assert.equal((await search("Atlas"))[0].replaces, proposal);
+  const timeline = await search("Atlas", true);
+  assert.equal(timeline.length, 3);
+  const byVersion = new Map(timeline.map(hit => [hit.version, hit]));
+  const latest = timeline.find(hit => hit.state === "current");
+  const previous = byVersion.get(latest.replaces);
+  assert.deepEqual([latest.quote, previous.quote, byVersion.get(previous.replaces).quote],
+    ["Decidimos usar DuckDB para Atlas", change, first]);
+  assert.deepEqual(await search("Orion", true), []);
+  assert.equal(await get(999), null);
+});
+
+test("legacy and modern MCP clients share the CLI workspace database", async (t) => {
+  const dataDir = await mkdtemp(join(tmpdir(), "noesis-mcp-"));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  await hook(dataDir, "codex", turn("UserPromptSubmit", "mcp-session", "mcp-decision", "Acordamos que la demo será el viernes"));
+  await hook(dataDir, "codex", turn("Stop", "mcp-session", "mcp-decision"));
+  await jsonCommand(["process"], dataDir);
+  const { legacy, modern } = await mcpClients(t, dataDir);
 
   const oldSearch = await legacy.client.callTool({
     name: "context_search",

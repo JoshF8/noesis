@@ -132,6 +132,7 @@ export function releaseTurns(db: DatabaseSync, harness: Harness, event: Hook): n
 
 type Turn = { seq: number; harness: Harness; session: string; prompt: string; previous_assistant: string | null };
 type Current = { version: number; value: string; title: string; accepted_at: string | null };
+const deferredTitle = "System 1 · revisar contexto";
 
 function addEvidence(db: DatabaseSync, version: number, turn: number, quote: string): void {
   db.prepare("INSERT INTO evidence VALUES (?, ?, ?, ?)").run(version, turn, quote, digest(quote));
@@ -143,8 +144,11 @@ async function classifyTurn(turn: Turn, classify?: Classifier) {
   messages.push({ role: "user", text: turn.prompt });
   const result = await classifyWindow(messages, classify);
   const candidate = result.reason === "rule" ? extractDecision(turn.prompt) : undefined;
-  const correction = /^(?:correcci[oó]n|correction|me corrijo|rectifico|scratch (?:that|what i said)|cambio (?:de plan|importante))\b/iu.test(turn.prompt);
-  const defer = result.reason === "provider" && (result.kind === "abstain" || (result.kind === "none" && correction));
+  const correction = /^(?:correcci[oó]n|correction|me corrijo|rectifico|scratch (?:that|what i said)|cambio (?:de plan(?:es)?|importante)|change of plans?|actually,? (?:cambiamos|usaremos|vamos a usar|we(?:'ll| will) (?:switch|use))|mejor dicho|on second thought)\b/iu.test(turn.prompt);
+  const disputed = /^(?:no (?:hemos|se ha)|we (?:never|haven't|have not))\b/iu.test(turn.prompt) ||
+    /\b(?:dijo|dice|escribió|wrote|said|says)\s*:?\s*["«“]/iu.test(turn.prompt);
+  const defer = result.reason === "provider" && (result.kind === "abstain" ||
+    (result.kind === "none" ? correction : disputed));
   const contextual = result.reason === "confirmation" || (result.reason === "ambiguous-proposal" &&
     /^(?:¿|propongo |sugiero |i suggest |i propose |shall we |let's )/iu.test(turn.previous_assistant ?? ""));
   const suggested = !candidate && (result.action === "propose" || defer || contextual);
@@ -198,7 +202,7 @@ export async function processTurns(db: DatabaseSync, classify?: Classifier, retr
         }
         if (topic) recordDecision(db, turn, topic, candidate);
         else recordDecision(db, turn, `statement:${digest(canonical(turn.prompt))}`, {
-          ...candidate, topic: "System 1 · revisar contexto", value: turn.prompt, tentative: true,
+          ...candidate, topic: deferredTitle, value: turn.prompt, tentative: true,
         });
       } else if (suggested) {
         // A classifier cannot extract a normalized topic or value. Preserve the
@@ -206,7 +210,7 @@ export async function processTurns(db: DatabaseSync, classify?: Classifier, retr
         const value = turn.previous_assistant
           ? `Asistente: ${turn.previous_assistant}\nUsuario: ${turn.prompt}` : turn.prompt;
         recordDecision(db, turn, `statement:${digest(canonical(value))}`, {
-          kind: "choice", topic: defer ? "System 1 · revisar contexto" : "Decisión sugerida por System 1", value,
+          kind: "choice", topic: defer ? deferredTitle : "Decisión sugerida por System 1", value,
           tentative: true, quote: turn.prompt,
         });
       }
@@ -274,12 +278,27 @@ export function notices(db: DatabaseSync, harness: Harness) {
   `).all(harness);
 }
 
-export function pendingDecisions(db: DatabaseSync) {
+export function pendingDecisions(db: DatabaseSync, after = 0) {
   return db.prepare(`
     SELECT d.version, d.title, d.value, c.version AS current_version, c.value AS current_value
     FROM decision d LEFT JOIN decision c ON c.topic=d.topic AND c.state='current'
-    WHERE d.state='pending' ORDER BY d.version LIMIT 8
-  `).all();
+    WHERE d.state='pending' AND d.version > ? ORDER BY d.version LIMIT 8
+  `).all(after);
+}
+
+// Count unique reviews separately from processed turns (duplicate evidence is possible).
+export function captureMetrics(db: DatabaseSync) {
+  return db.prepare(`
+    SELECT (SELECT count(*) FROM turn WHERE prompt IS NULL) AS processed,
+      (SELECT count(*) FROM turn WHERE retry=1) AS retry,
+      count(*) FILTER (WHERE title <> ?) AS proposed,
+      count(*) FILTER (WHERE title = ?) AS deferred,
+      count(accepted_at) AS accepted,
+      count(*) FILTER (WHERE state='dismissed') AS dismissed,
+      count(*) FILTER (WHERE state='pending') AS pending,
+      count(*) FILTER (WHERE state='pending' AND delivered=1) AS pending_notified
+    FROM notice JOIN decision USING(version)
+  `).get(deferredTitle, deferredTitle);
 }
 
 export function storageStatus(db: DatabaseSync) {
@@ -298,7 +317,10 @@ export function acknowledgeNotice(db: DatabaseSync, harness: Harness, version: n
 
 export function getDecision(db: DatabaseSync, version: number) {
   const decision = db.prepare(`
-    SELECT version, title, value, state, replaces, expected, recorded_at, accepted_at, ended_at FROM decision WHERE version=?
+    SELECT d.version, d.title, d.value, d.state, d.replaces, d.expected, d.recorded_at, d.accepted_at, d.ended_at,
+      c.version AS current_version
+    FROM decision d LEFT JOIN decision c ON c.topic=d.topic AND c.state='current'
+    WHERE d.version=?
   `).get(version);
   if (!decision) return null;
   const evidence = db.prepare(`
@@ -312,9 +334,10 @@ export function searchDecisions(db: DatabaseSync, query: string, history: boolea
   const terms = query.match(/[\p{L}\p{N}\p{M}]+/gu)?.slice(0, 12);
   if (!terms?.length) return [];
   return db.prepare(`
-    SELECT d.version, d.title, d.value, d.state,
+    SELECT d.version, d.title, d.value, d.state, d.replaces, c.version AS current_version,
       (SELECT quote FROM evidence WHERE version=d.version ORDER BY turn LIMIT 1) AS quote
     FROM decision_fts JOIN decision d ON d.version=decision_fts.rowid
+    LEFT JOIN decision c ON c.topic=d.topic AND c.state='current'
     WHERE decision_fts MATCH ? AND (d.state='current' OR (?=1 AND d.state='historical'))
     ORDER BY bm25(decision_fts), d.version DESC LIMIT 8
   `).all(terms.map((term) => `"${searchTerm(term)}"`).join(" AND "), Number(history));

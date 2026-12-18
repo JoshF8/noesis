@@ -92,3 +92,11 @@ done
 ```
 
 `experiment.scoresByWindow` registra `{id,prediction,scores}` después de clasificar, con `null` para rutas sin modelo. `choice` devuelve `choice`, `confidence` y `probabilities`; `binary` devuelve tres puntuaciones `noul` independientes. El comparador verifica hash, IDs, rutas y distribuciones y aplica la política congelada a las mismas respuestas. `changed` y `missed` permiten auditar los cambios y las pérdidas. La prueba `final` ya se abrió; reservar otras fuentes para validar futuros ajustes.
+
+## Fase 2.7 · Captura
+
+Para etiquetar una muestra pendiente en una terminal privada, usa `node benchmark/review.mjs 2 9` (versiones inicial y final inclusivas, en la base indicada por `NOESIS_DATA_DIR` o la predeterminada). Verifica el directorio antes de empezar. Lee solo pendientes con aviso y título de System 1, en orden aleatorio, sin mostrar la clasificación. No escribe etiquetas ni resuelve revisiones. Comparte únicamente la tabla final. Cuenta explícitas y tentativas como positivas y separa dudas del denominador. Las pendientes no representan todas las capturas ni permiten estimar recall.
+
+Tras compilar, ejecuta `NOESIS_OLLAYA_PORT=21436 node benchmark/capture.mjs` con Decima Base local. Cada fila indica conversación, etiqueta, acción del clasificador con la ventana original y resultado persistido. Se simula el historial de OpenCode y se usa el selector real de contexto, los hooks CLI de entrada y cierre y `process` en una base temporal independiente. No prueba la suscripción del servidor ni la entrega en la interfaz.
+
+Las 18 conversaciones originales constituyen una prueba de desarrollo. No reutilizarlas para validar una política nueva a ciegas. Para la siguiente evaluación, separar por fuente, conversación y familia de paráfrasis antes de etiquetar; congelar reglas y umbrales y obtener dos anotaciones independientes. Contar como pérdida crítica cualquier positivo sin propuesta, diferida ni admisión. Separar siempre precisión de propuestas y carga total de revisión.
